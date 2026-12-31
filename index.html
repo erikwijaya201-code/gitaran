@@ -191,13 +191,13 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
  <div><span class="lab">Kecepatan</span><div class="seg3" id="rate"><button data-r=".5">50%</button><button data-r=".75">75%</button><button data-r="1">100%</button></div></div>
  <div><label class="lab" for="loop">Ulangi bagian</label><select id="loop"></select></div>
  <button id="emic" class="wide">Dengarkan dan isi chord otomatis</button><button id="ech" class="own">Isi chord</button><button id="ely" class="own">Ganti lirik</button>
- <div class="wide own"><label class="lab" for="yl">Link YouTube untuk lagu ini</label><div class="box"><input id="yl" type="text" inputmode="url"><button id="ylb">Pasang</button></div><p id="ylm" role="status"></p></div>
+ <button id="sfb" class="wide" hidden></button><p id="sfm" class="wide" role="status"></p><div class="wide own"><label class="lab" for="yl">Link YouTube untuk lagu ini</label><div class="box"><input id="yl" type="text" inputmode="url"><button id="ylb">Pasang</button></div><p id="ylm" role="status"></p></div>
 </dialog>
 <main id="kol" class="pg" hidden><h1>Koleksi saya</h1><p>Lagu tersimpan di browser perangkat ini.</p><label class="lab" for="find">Cari di koleksi</label><input id="find" type="search"><ul id="songs"></ul><p id="none" hidden>Tidak ada lagu yang cocok. Coba kata lain, atau buka Tambah lagu.</p></main>
 <main id="add" class="pg" hidden><h1 id="at">Tambah lagu</h1><p id="ad">Ketik judul lalu pilih lagunya, atau tempel link YouTube. Lirik diambil otomatis.</p>
 <label class="lab" for="q">Judul lagu, penyanyi, atau link YouTube</label><div class="box"><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button id="paste">Tempel</button></div>
 <p id="say" role="status"></p><ul id="res"></ul><div id="own" hidden><button id="tulis" class="btn">Tulis lirik sendiri</button></div>
-<div id="from2"><h2>Lagunya diputar dari mana?</h2><ul id="src"></ul></div></main>
+<div id="from2"><h2>Lagunya diputar dari mana?</h2><ul id="src"></ul><button class="sw" data-sw="sf" role="switch" style="margin:20px 0 6px"><i></i>Simpan file MP3 di perangkat ini</button><p>Kalau dimatikan, hanya chord dan liriknya yang disimpan.</p></div></main>
 <main id="sheet" class="pg" hidden><h1>Isi chord</h1><p id="sht"></p><div class="row"><a class="btn" id="goo" target="_blank" rel="noopener">Cari chord lagu ini</a><a class="btn" href="https://www.chordtela.com/" target="_blank" rel="noopener">Buka Chordtela</a></div>
 <label class="lab" for="ex" style="margin-top:16px">Tempel lirik dengan chord di atasnya. Intro, Reff, dan Capo dikenali.</label><textarea id="ex" spellcheck="false"></textarea><p id="shm" role="status" style="min-height:26px;margin-top:8px"></p><div class="row"><button id="shs" class="main">Pasang chord</button><button id="shf" hidden>Pakai lirik dari tempelan ini</button><button id="shx">Batal</button></div></main>
 <script src="app.js"></script></body></html>

@@ -25,6 +25,8 @@ const ram=new Map();
 const dbf=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('gitaran',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('f',mode),q2=fn(t.objectStore('f'));t.oncomplete=()=>{ok(q2.result);o.result.close()};t.onerror=t.onabort=()=>{no(t.error);o.result.close()}}});
 const putF=(k,b)=>{ram.set(k,b);try{return dbf('readwrite',f=>f.put(b,k)).then(()=>true,()=>false)}catch{return Promise.resolve(false)}};
 const getF=async k=>{if(ram.has(k))return ram.get(k);try{return await dbf('readonly',f=>f.get(k))}catch{return null}};
+const buangF=k=>{try{return dbf('readwrite',f=>f.delete(k)).then(()=>true,()=>false)}catch{return Promise.resolve(false)}};
+const titipF=async(r,b)=>{ram.set(r.fk,b);r.mb=b.size;if(r.nf)return true;navigator.storage?.persist?.().catch(()=>{});return putF(r.fk,b)}; // r.nf: berkasnya tidak disimpan
 const delF=k=>{if(!k)return;ram.delete(k);try{dbf('readwrite',f=>f.delete(k)).catch(()=>{})}catch{}};
 /* ---------- lagu contoh ---------- */
 const V=(name,...lines)=>({name,lines});
@@ -173,8 +175,10 @@ au.onloadedmetadata=()=>{if(media){durasi(au.duration);au.playbackRate=rate;pain
 au.onerror=()=>{if(media){media=false;stop();hilang('Browser ini tidak bisa memutar file itu. Coba file MP3 lain.')}};
 const hilang=m=>{$('miss').firstElementChild.textContent=m;$('miss').hidden=!m};
 async function attach(s){media=false;au.pause();if(au.src){URL.revokeObjectURL(au.src);au.removeAttribute('src')}hilang('');if(s.src!=='mp')return;
- const b=await getF(s.fk);if(song!==s)return;if(!b)return hilang('File MP3 lagu ini tidak ada di browser ini.');media=true;au.src=URL.createObjectURL(b);au.defaultPlaybackRate=au.playbackRate=rate}
-$('refile').onchange=async x=>{const f=x.target.files[0];x.target.value='';if(f){await putF(song.fk,f);attach(song)}};
+ const b=await getF(s.fk);if(song!==s)return;if(!b)return hilang(s.rec?.nf?'Chord dan lirik lagu ini tersimpan, file lagunya tidak. Pilih filenya lagi untuk memutarnya.':'File lagu ini tidak ada di browser ini.');media=true;au.src=URL.createObjectURL(b);au.defaultPlaybackRate=au.playbackRate=rate}
+$('refile').onchange=async x=>{const f=x.target.files[0];x.target.value='';if(f){const o=song;await titipF(o.rec,f);keep();if(song===o){attach(o);berkas()}}};
+function berkas(){const r=song.rec,b=$('sfb');b.hidden=!r||r.src!=='mp'||!(r.mb||ram.has(r.fk)||!r.nf);if(b.hidden)return;const u=r.mb?` (${(r.mb/1048576).toFixed(1).replace('.',',')} MB)`:'';b.textContent=r.nf?'Simpan file lagu'+u:'Hapus file lagu'+u;b.disabled=!!r.nf&&!ram.has(r.fk)}
+$('sfb').onclick=async()=>{const r=song.rec,f=await getF(r.fk);if(r.nf){if(!f)return;r.nf=0;if(!await titipF(r,f)){r.nf=1;$('sfm').textContent='File ini tidak muat disimpan.'}else $('sfm').textContent='File lagu disimpan di perangkat ini.'}else{if(f)ram.set(r.fk,f);await buangF(r.fk);r.nf=1;$('sfm').textContent='File lagu dihapus. Chord dan liriknya tetap tersimpan.'}keep();berkas()};
 const muat=(rec,same)=>load(olah(rec),same);
 function load(s,same){
  const p=pos,run=playing;if(!same){stop();selesaiMic()}song=s;if(!same){lanjut=null;pos=0;key=0;cap=s.cap0||0;mem.last=s.id;keep();attach(s)}
@@ -185,7 +189,7 @@ function load(s,same){
  $('loop').innerHTML='<option value="">Tidak diulang</option>'+secsArr.map((x,i)=>`<option value="${i}">${esc(x.n)}${secsArr.filter(y=>y.n===x.n).length>1?' ke-'+secsArr.slice(0,i+1).filter(y=>y.n===x.n).length:''}</option>`).join('');$('loop').disabled=!secsArr.length;
  $('secs').innerHTML=secsArr.map((x,i)=>`<button data-i="${i}" style="flex:${Math.max(1,x.e-x.t)} 1 0">${esc(x.n)}</button>`).join('');
  document.querySelectorAll('.own').forEach(e=>e.hidden=!s.rec);
- if(s.rec){const o=s.rec.off||0;$('ofs').textContent=(o>0?'+':'')+o.toFixed(1)+' detik';$('here').disabled=$('o-').disabled=$('o+').disabled=s.sync;$('yl').value=s.vid?'https://youtu.be/'+s.vid:'';$('ylm').textContent='';$('ech').textContent=flat.length||s.rec.sheet?'Ubah chord':'Tempel chord'}$('emic').hidden=!s.rec||s.src==='mp'||s.sync;
+ if(s.rec){const o=s.rec.off||0;$('ofs').textContent=(o>0?'+':'')+o.toFixed(1)+' detik';$('here').disabled=$('o-').disabled=$('o+').disabled=s.sync;$('yl').value=s.vid?'https://youtu.be/'+s.vid:'';$('ylm').textContent='';$('ech').textContent=flat.length||s.rec.sheet?'Ubah chord':'Tempel chord'}$('sfm').textContent='';berkas();$('emic').hidden=!s.rec||s.src==='mp'||s.sync;
  show();chords();if(same){pos=p;playing=run;evi=ev.findIndex(x=>x.t>=pos);if(evi<0)evi=ev.length;paint()}
 }
 let note='';
@@ -302,7 +306,7 @@ const size=()=>{const z=mem.fz||(innerWidth<900?24:44);$('lyr').style.setPropert
 const setF=z=>{mem.fz=Math.max(16,Math.min(72,z));keep();size();cln=-2;paint()};
 $('f-').onclick=()=>setF(+$('fz').value-2);$('f+').onclick=()=>setF(+$('fz').value+2);$('fz').oninput=()=>setF(+$('fz').value);
 function show(){const yt=song.src==='yt',v=vidOn(),g=mem.dg!==false;
- for(const[k,o]of[['vd',v],['dg',g]])document.querySelectorAll(`[data-sw=${k}]`).forEach(b=>b.setAttribute('aria-checked',o));
+ for(const[k,o]of[['vd',v],['dg',g],['sf',mem.sf!==false]])document.querySelectorAll(`[data-sw=${k}]`).forEach(b=>b.setAttribute('aria-checked',o));
  $('play').classList.toggle('nov',!yt);$('play').classList.toggle('vd',yt&&v);$('play').classList.toggle('dg',g&&!song.sync&&flat.length>0);$('play').classList.toggle('sy',!!song.sync);document.body.classList.toggle('vyt',yt&&v);
  document.querySelectorAll('#set [data-sw=vd]').forEach(b=>b.hidden=!yt);
  $('side').hidden=!(yt&&v);$('neck').hidden=!g||song.sync||!flat.length;$('gb').hidden=yt;$('ytw').hidden=!yt;if(yt&&v&&song.vid&&view==='play')ytShow(song.vid);cur=cln=-2}
@@ -326,12 +330,13 @@ $('src').innerHTML=[['yt','YouTube','Cari videonya, tekan Bagikan, pilih Gitaran
 const say=m=>{$('say').textContent=m};
 function awalTambah(){job++;untuk=null;asal='mn';hasil=[];$('q').value='';$('res').innerHTML='';$('own').hidden=true;$('from2').hidden=false;$('at').textContent='Tambah lagu';$('ad').textContent='Ketik judul lalu pilih lagunya, atau tempel link YouTube. Lirik diambil otomatis.';say('')}
 $('src').onclick=x=>{const b=x.target.closest('[data-k]');if(b){asal=b.dataset.k;say(`Ketik judul lagunya, lalu pilih. Lagu diputar di ${ASAL[asal]}, lirik berjalan di Gitaran.`);$('q').focus();scrollTo(0,0)}};
-let wait;$('q').oninput=()=>{clearTimeout(wait);const v=$('q').value.trim();if(ytId(v))return masuk(v);wait=setTimeout(()=>masuk(v),600)};
+let wait;$('q').oninput=()=>{clearTimeout(wait);const v=$('q').value.trim();if(ytId(v)&&!isAudio(v))return masuk(v);wait=setTimeout(()=>masuk(v),600)};
 $('q').onkeydown=x=>{if(x.key==='Enter'){clearTimeout(wait);masuk($('q').value.trim())}};
 $('paste').onclick=async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(!t)return say('Belum ada yang disalin.');$('q').value=t;clearTimeout(wait);masuk(t)}catch{say('Browser ini tidak mengizinkan tombol Tempel. Tekan lama di kotak, lalu pilih Tempel.');$('q').focus()}};
 async function masuk(v){
  const j=++job;$('own').hidden=true;if(v.length<2){$('res').innerHTML='';return say('')}
  const y=ytId(v);if(y&&!untuk)return dariYoutube(y);
+ if(!untuk&&isAudio(v))return dariLink(v);
  if(isUrl(v)){$('res').innerHTML='';return say('Link ini belum bisa dibaca. Untuk Apple Music dan Spotify, ketik saja judul lagunya.')}
  say('Mencari lirik…');
  try{const r=await cariLirik({q:v});if(j!==job)return;hasil=r.sort((a,b)=>!!b.syncedLyrics-!!a.syncedLyrics).slice(0,15);
@@ -365,13 +370,20 @@ function tagId3(buf){ // judul dan penyanyi dari label di dalam file MP3
   const k={TIT2:'title',TT2:'title',TPE1:'artist',TP1:'artist'}[id];if(k&&n>1){const e=b[i+h],d=b.subarray(i+h+1,i+h+n);try{o[k]=new TextDecoder(e===0?'windows-1252':e===3?'utf-8':e===2?'utf-16be':d[0]===254?'utf-16be':'utf-16le').decode(d).replace(/^\uFEFF/,'').split('\0')[0].trim()}catch{}}
   i+=h+n}
  return o}
-$('file').onchange=async x=>{const f=x.target.files[0];x.target.value='';if(!f)return;
+$('file').onchange=x=>{const f=x.target.files[0];x.target.value='';if(f)dariFile(f)};
+async function dariFile(f){
  if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(f.name))return say('File itu bukan lagu. Pilih file MP3 atau M4A.');
  const j=++job,n=f.name.replace(/\.\w+$/,'').replace(/_/g,' ').replace(/^\d+[\s.-]+/,'').trim(),t=cleanTitle(n);const fk='f'+Date.now();$('res').innerHTML='';say('Membuka file…');
  let a=null,c=null,L=[];try{const isi=await f.arrayBuffer(),g=tagId3(isi);if(g.title){t.title=cleanTitle(g.title).title;if(/ [-–] /.test(g.title)&&!g.artist)Object.assign(t,cleanTitle(g.title));}if(g.artist)t.artist=g.artist;a=await buka(isi);say('Membaca chord dan mencari lirik…');[c,L]=await Promise.all([bacaChord(a.data,a.sr,p=>{if(j===job)say(`Membaca chord dan mencari lirik… ${p*100|0}%`)}),lirikUntuk({...t,dur:a.dur}).catch(()=>[])])}catch{}
  if(j!==job)return;if(!a)return say('File ini tidak bisa dibuka. Coba file MP3 lain.');
- const ok=await putF(fk,f),r=baru({title:t.title,artist:t.artist,src:'mp',fk,dur:a.dur});if(L.length){pakaiLirik(r,ringkas(L[0]));if(!r.lrc)r.lines=[]}
- if(c?.ch.length){r.tch=c.ch;r.key=c.key}simpan(r);if(!ok)kabar('File ini tidak muat disimpan, jadi hanya bisa diputar sampai halaman ditutup.')};
+ const r=baru({title:t.title,artist:t.artist,src:'mp',fk,dur:a.dur,nf:mem.sf===false?1:0}),ok=await titipF(r,f);if(L.length){pakaiLirik(r,ringkas(L[0]));if(!r.lrc)r.lines=[]}
+ if(c?.ch.length){r.tch=c.ch;r.key=c.key}simpan(r);if(!ok)kabar('File ini tidak muat disimpan, jadi hanya bisa diputar sampai halaman ditutup.')}
+/* link langsung ke file lagu, untuk situs yang memang menyediakan unduhan */
+const AUDIO=/\.(mp3|m4a|aac|ogg|wav|flac)$/i,isAudio=s=>{try{return isUrl(s)&&AUDIO.test(new URL(s.trim()).pathname)}catch{return false}};
+async function dariLink(v){const j=++job,u=new URL(v.trim());$('res').innerHTML='';say('Mengunduh lagu…');let b;
+ try{const c=new AbortController(),t=setTimeout(()=>c.abort(),120000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;b=await r.blob()}finally{clearTimeout(t)}}
+ catch{if(j===job)say('Situs itu tidak mengizinkan Gitaran mengambil filenya langsung. Unduh dulu lewat situsnya, lalu pilih File MP3.');return}
+ if(j!==job)return;let n=u.pathname.split('/').pop();try{n=decodeURIComponent(n)}catch{}dariFile(new File([b],n,{type:b.type}))}
 async function buka(buf){let b;const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;for(const sr of[11025,22050,44100])try{b=await new C(1,1,sr).decodeAudioData(buf.slice(0));break}catch{}if(!b)throw 0;
  const k=Math.max(1,Math.round(b.sampleRate/11025)),n=b.length/k|0,o=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++){let s2=0;for(let j=0;j<k;j++)s2+=d[i*k+j];o[i]+=s2/k/b.numberOfChannels}}return{data:o,sr:b.sampleRate/k,dur:b.duration}}
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
