@@ -109,21 +109,35 @@ function pasangChord(rec,txt,paksa){
  if(!R.length)return{ok:false,msg:'Tempel dulu lirik dan chord-nya.'};
  if(!R.some(r=>r.c.length))return{ok:false,msg:'Chord belum ditemukan. Pastikan baris chord ada di atas lirik.'};
  if(paksa||!rec.lrc){rec.lines=R.map(r=>({t:null,x:r.x,c:r.c,s:r.s}));rec.cap0=P.capo;rec.sheet=txt;rec.lrc=null;delete rec.tch;return{ok:true,sync:true}}
- const G=R.map(r=>r.x.trim()?grams(r.x):null),used=[];let prev=-1;
- const L=rec.lrc.map(([t,x])=>{if(!x)return{t,x:'',j:-1};const g=grams(x);let best=-1,bs=0;G.forEach((h,j)=>{if(!h)return;const a=alike(g,h),v=a+(j===prev+1?.12:j>prev?.05:0);if(a>.5&&v>bs){bs=v;best=j}});if(best>=0){prev=best;used[best]=1}return{t,x,j:best}});
+ // satu baris lirik bisa berisi dua baris tulisan, atau sebaliknya
+ const dua=R.map((r,j)=>{const n=R[j+1];return r.x.trim()&&n?.x.trim()?{x:r.x.trimEnd()+' '+n.x,c:[...r.c,...n.c.map(([p,k])=>[p+r.x.trimEnd().length+1,k])],s:r.s}:null});
+ const G=R.map(r=>r.x.trim()?grams(r.x):null),H=dua.map(r=>r?grams(r.x):null);let prev=-1;
+ const L=rec.lrc.map(([t,x])=>{if(!x)return{t,x:'',j:-1};const g=grams(x);let best=-1,bs=0,two=false;const coba=(h,j,w)=>{if(!h)return;const a=alike(g,h),v=a+(j===prev+1?.12:j>prev?.05:0)-(w?.06:0);if(a>.5&&v>bs){bs=v;best=j;two=w}};G.forEach((h,j)=>coba(h,j,false));H.forEach((h,j)=>coba(h,j,true));
+  if(best>=0)prev=best+(two?1:0);return{t,x,j:best,z:prev,r:two?dua[best]:R[best]}});
  const words=L.filter(l=>l.x).length,hit=L.filter(l=>l.j>=0).length;
  if(!withC.length||hit<Math.max(1,words*.3))return{ok:false,beda:true,msg:`Hanya ${hit} dari ${words} baris yang cocok dengan lirik lagu ini. Periksa judul dan versinya.`};
  const out=[],gap=(from,to,a,b)=>{ // baris chord tanpa lirik (Intro, Musik) masuk ke jeda
   const K=[];for(let j=a+1;j<b;j++)if(R[j].c.length&&!R[j].x.trim())K.push(R[j]);if(!K.length||to-from<3)return;K.forEach((r,i)=>out.push({t:+(from+(to-from)*i/K.length).toFixed(2),x:'',c:r.c,s:r.s,g:(to-from)/K.length}))};
- L.forEach((l,i)=>{const n=L[i+1],r=R[l.j];
+ L.forEach((l,i)=>{const n=L[i+1],r=l.r;
   if(!out.length&&l.j>=0&&!L.slice(0,i).some(o=>o.x))gap(0,l.t,-1,l.j);
   if(!l.x)return;
-  const o={t:l.t,x:l.x};if(r){const k=l.x.length/Math.max(1,r.x.trimEnd().length);o.c=r.c.map(([p,c])=>[snap(l.x,Math.round(p*k)),c]);if(r.s)o.s=r.s}out.push(o);
-  const nx=L.slice(i+1).find(m=>m.x);if(nx&&nx.j>l.j&&l.j>=0)gap(l.t+span(l.t,n?.t,l.x),nx.t,l.j,nx.j);
-  if(!nx&&l.j>=0){const f=l.t+span(l.t,n?.t,l.x);gap(f,Math.max(f,(rec.dur||rec.ld||f)-1),l.j,R.length)}
+  const o={t:l.t,x:l.x};if(r){const lain=d=>{for(let q=i+d;L[q];q+=d)if(L[q].x)return L[q].r===r;return false};o.c=petakan(r,l.x,lain(-1),lain(1));if(r.s)o.s=r.s}out.push(o);
+  const nx=L.slice(i+1).find(m=>m.x);if(nx&&nx.j>l.z&&l.j>=0)gap(l.t+span(l.t,n?.t,l.x),nx.t,l.z,nx.j);
+  if(!nx&&l.j>=0){const f=l.t+span(l.t,n?.t,l.x);gap(f,Math.max(f,(rec.dur||rec.ld||f)-1),l.z,R.length)}
  });
  rec.lines=out;rec.cap0=P.capo;rec.sheet=txt;if(rec.tch)rec.ta=rec.tch;delete rec.tch;return{ok:true,hit,words};
 }
+/* pindahkan chord dari baris tulisan ke baris lirik, mengikuti kata yang sama */
+function petakan(r,x,dulu,nanti){
+ const A=kataKata(r.x),B=kataKata(x),n=A.length,m=B.length,a=A.map(w=>norm(w.x)),b=B.map(w=>norm(w.x)),D=Array.from({length:n+1},()=>new Float32Array(m+1)),q=(i,j)=>a[i]===b[j]?1:a[i]&&b[j]&&a[i].slice(0,3)===b[j].slice(0,3)?.6:-1;
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=Math.max(D[i+1][j],D[i][j+1],q(i,j)+D[i+1][j+1]);
+ const M=[];for(let i=0,j=0;i<n&&j<m;){const v=q(i,j);if(v>0&&Math.abs(D[i][j]-v-D[i+1][j+1])<1e-4)M.push([i++,j++]);else if(D[i][j]===D[i+1][j])i++;else j++}
+ if(!M.length){const k=x.length/Math.max(1,r.x.trimEnd().length);return r.c.map(([p,c])=>[snap(x,Math.round(p*k)),c])}
+ const o=[];for(const[p,c]of r.c){let w=A.findIndex(w=>p<w.p+w.x.length);if(w<0){if(!nanti)o.push([x.length,c]);else if(M.at(-1)[0]===n-1)o.push([x.length,c]);continue}
+  if(dulu&&w<M[0][0]||nanti&&w>M.at(-1)[0])continue; // bagian itu milik baris lirik tetangganya
+  const h=M.find(z=>z[0]===w),d=Math.max(0,p-A[w].p);if(h){const l=B[h[1]];o.push([l.p+(d<=1||d>=l.x.length?0:d),c]);continue}
+  const u=M.findLast(z=>z[0]<w),y=M.find(z=>z[0]>w),i0=u?u[0]:-1,j0=u?u[1]:-1,i1=y?y[0]:n,j1=y?y[1]:m,j=Math.round(j0+(w-i0)*(j1-j0)/(i1-i0));o.push([B[Math.max(0,Math.min(m-1,j))].p,c])}
+ return o}
 function snap(x,p){if(p<=0)return 0;if(p>=x.length)return x.length;let b=p,d=4;for(let i=Math.max(0,p-3);i<=Math.min(x.length,p+3);i++)if((i===0||x[i-1]===' ')&&Math.abs(i-p)<d){d=Math.abs(i-p);b=i}return b}
 /* Chord tempelan memakai waktu pergantian chord yang terbaca dari lagunya, kalau ada. Yang tidak ketemu pasangannya bergeser mengikuti tetangganya. */
 function cocokWaktu(L,ta){
@@ -137,15 +151,31 @@ function cocokWaktu(L,ta){
  const lama=G.map(g=>g.t);G.forEach((g,i)=>{const p=P.findLast(x=>x[0]<=i),q=P.find(x=>x[0]>=i);if(p&&p[0]===i)g.t=p[2];
   else if(p&&q&&q[1]>p[1])g.t=p[2]+(lama[i]-p[1])/(q[1]-p[1])*(q[2]-p[2])});
  for(let i=1;i<n;i++)G[i].t=Math.max(G[i].t,G[i-1].t)}
+/* Kapan tiap kata dinyanyikan: dihitung per suku kata, dengan kecepatan menyanyi lagu itu sendiri. */
+const suku=w=>Math.max(1,(norm(w).match(/[aiueoy]+/g)||[]).length-(/[^aeiouy ]e$/.test(norm(w))&&/[aiuoy].*e$/.test(norm(w))?1:0));
+const kataKata=x=>[...x.matchAll(/\S+/g)].map(m=>({p:m.index,x:m[0],n:suku(m[0])}));
+function laju(L){const g=[];L.forEach(([t,x],i)=>{const n=L[i+1];if(!x||!n)return;const k=kataKata(x).reduce((a,w)=>a+w.n,0),d=n[0]-t;if(k>2&&d>.5&&d<12)g.push(d/k)});g.sort((a,b)=>a-b);return Math.max(.13,Math.min(.45,g[g.length*.2|0]||.3))}
+function letakChord(L,tch){ // L: [{t,e,n,x}] terurut; e: suara selesai, n: ruang baris itu. Hasil: chord per baris, sisanya berdiri sendiri
+ const o=L.map(()=>[]),free=[];let i=-1;
+ tch.forEach(([a,k],q)=>{while(i+1<L.length&&L[i+1].t<=a)i++;const l=L[i],m=L[i+1],nx=tch[q+1]?.[0]??1e9,sisa=m?m.t-a:1e9,f=l?(a-l.t)/(l.n-l.t):2;
+  // sesudah baris selesai dinyanyikan, chord baru adalah awal baris berikutnya
+  if(m&&nx>m.t-.15&&(sisa<=.3||sisa<=1.7&&a>=l?.e-.1||!l&&sisa<=1.7))return o[i+1].push([0,k,a]);
+  if(!l||a>l.n+2.5)return free.push([a,k]);
+  if(f>=1)return o[i].push([l.x.length,k,a]);
+  const W=kataKata(l.x),tot=W.reduce((s,w)=>s+w.n,0),g=f+.12/(l.n-l.t);let z=0,b=0;for(const w of W){if(z/tot<=g)b=w.p;z+=w.n} // kata yang sedang dinyanyikan
+  const c=o[i].at(-1);if(c&&c[0]>=b)b=W.find(w=>w.p>c[0])?.p??l.x.length;o[i].push([b,k,a])});
+ return{o,free}}
 /* catatan lagu -> bentuk yang diputar */
 function olah(rec){
- const AWAL=.6,S=rec.lines||[],cp=rec.cap0||0,sync=S.some(l=>l.t==null),off=rec.off||0,T=S.map(l=>l.t==null?null:l.t+off);let L=[];
- S.forEach((l,i)=>{const t=T[i],n=l.g?t+l.g:t+span(t,T[i+1],l.x);let c=(l.c||[]).map(([p,k])=>[p,cp?shift(k,cp):k]);
-  if(rec.tch&&!sync){const end=T[i+1]??1e9;c=rec.tch.filter(k=>k[0]>=t-AWAL&&k[0]<Math.min(n,T[i+1]!=null&&S[i+1].x?end-AWAL:end)).map(([a,k])=>[snap(l.x,Math.round((a-t)/(n-t)*l.x.length)),k,a])}
-  const W=Math.max(1,l.x.length),segs=[];c.sort((a,b)=>a[0]-b[0]);if(!c.length||c[0][0]>0)segs.push({c:'',x:l.x.slice(0,c[0]?.[0]),t});
+ const S=rec.lines||[],cp=rec.cap0||0,sync=S.some(l=>l.t==null),off=rec.off||0,T=S.map(l=>l.t==null?null:l.t+off);let L=[];
+ const v=sync?0:laju((rec.lrc||S.map(l=>[l.t,l.x]))),U=new Map((rec.lrc||[]).filter(l=>l[2]).map(l=>[l[0],l[2]])),E=[],N=S.map((l,i)=>{const t=T[i];if(l.g)return t+l.g;if(sync||!l.x)return t+span(t,T[i+1],l.x);
+  const m=T[i+1]??1e9,k=kataKata(l.x).reduce((a,w)=>a+w.n,0)*v;E[i]=Math.max(t+.4,Math.min(m,U.has(l.t)?U.get(l.t)+off:t+k));return Math.max(E[i],Math.min(m,t+k*1.6))});
+ const A=rec.tch&&!sync?letakChord(S.map((l,i)=>({t:T[i],e:E[i]??N[i],n:N[i],x:l.x})),rec.tch):null;
+ S.forEach((l,i)=>{const t=T[i],n=N[i],c=A?A.o[i]:(l.c||[]).map(([p,k])=>[p,cp?shift(k,cp):k]);
+  const W=Math.max(1,l.x.length),segs=[];if(!A)c.sort((a,b)=>a[0]-b[0]);if(!c.length||c[0][0]>0)segs.push({c:'',x:l.x.slice(0,c[0]?.[0]),t});
   c.forEach(([p,k,a],j)=>{const e=c[j+1]?.[0]??l.x.length;segs.push({c:k,x:l.x.slice(p,e)||'     ',t:a??(l.x?t+(n-t)*Math.min(.97,p/W):t+(n-t)*j/c.length)})});
   L.push({t,segs,sec:l.s||null,end:n})});
- if(rec.tch&&!sync){const free=rec.tch.filter(([a])=>!L.some(l=>l.segs.some(g=>g.c&&g.t===a))),G=[];free.forEach(k=>{const g=G.at(-1),t=k[0];if(g&&g.length<4&&!L.some(l=>l.t>g[0].t&&l.t<=t))g.push({c:k[1],x:'      ',t});else G.push([{c:k[1],x:'      ',t}])});G.forEach(g=>L.push({t:g[0].t,segs:g,sec:null}));L.sort((a,b)=>a.t-b.t)}
+ if(A){const G=[];A.free.forEach(k=>{const g=G.at(-1),t=k[0];if(g&&g.length<4&&!L.some(l=>l.t>g[0].t&&l.t<=t))g.push({c:k[1],x:'      ',t});else G.push([{c:k[1],x:'      ',t}])});G.forEach(g=>L.push({t:g[0].t,segs:g,sec:null}));L.sort((a,b)=>a.t-b.t)}
  if(rec.ta&&!rec.tch&&!sync)cocokWaktu(L,rec.ta);
  const f=L.flatMap(l=>l.segs).find(g=>g.c),lastT=T.reduce((a,b)=>Math.max(a,b||0),0);
  return{id:rec.id,rec,title:rec.title,artist:rec.artist,src:rec.src,vid:rec.vid,fk:rec.fk,cap0:cp,sync,lines:L,mel:[],key:rec.key||(f?f.c.match(/^[A-G][#b]?m?(?!aj)/)[0]:null),dur:rec.dur||Math.max(rec.ld||0,lastT+8)||600};
@@ -161,7 +191,7 @@ const strum=(c,when,v,cp=0)=>{const s=shape(c);s&&s.f.forEach((f,i)=>f>=0&&pluck
 /* ---------- pemutar ---------- */
 let song,flat=[],ev=[],pos=0,playing=false,last=0,evi=0,rate=1,key=0,cap=0,cur=-2,cln=-2,secsArr=[],view='play';
 const disp=c=>shift(c,key-cap),nameK=k=>flat[k]?disp(flat[k].c):'';
-const eng=()=>song.src==='mp'&&media?'au':'jam';
+const eng=()=>media?'au':'jam',sesi=new Map(); // sesi: file yang dipilih kali ini, hanya dirujuk selama halaman terbuka
 function durasi(d){ // durasi asli dipakai untuk memilih versi lirik yang paling pas
  if(!d||!isFinite(d))return;song.dur=d;$('pos').max=d;const r=song.rec;if(!r||Math.abs((r.dur||0)-d)<.5)return;r.dur=d;
  if(r.cands?.length>1&&!r.fix&&!r.sheet&&!r.off){const b=r.cands.reduce((a,x)=>x.y&&x.d&&Math.abs(x.d-d)<Math.abs((a?.d??1e9)-d)-2?x:a,{d:r.ld});if(b.y){pakaiLirik(r,b);keep();return muat(r,true)}}
@@ -171,10 +201,10 @@ const au=new Audio();au.preload='auto';let media=false;
 au.onended=()=>{if(media){pos=song.dur;stop();paint()}};
 au.onloadedmetadata=()=>{if(media){durasi(au.duration);au.playbackRate=rate;paint()}};
 au.onerror=()=>{if(media){media=false;stop()}};
-async function attach(s){media=false;au.pause();if(au.src){URL.revokeObjectURL(au.src);au.removeAttribute('src')}if(s.src!=='mp'||s.rec?.nf)return;
- const b=await getF(s.fk);if(song!==s||!b)return;media=true;au.src=URL.createObjectURL(b);au.defaultPlaybackRate=au.playbackRate=rate;info()}
+async function attach(s){media=false;au.pause();if(au.src){URL.revokeObjectURL(au.src);au.removeAttribute('src')}const f=s.rec&&sesi.get(s.id);if(!f&&(s.src!=='mp'||s.rec?.nf))return;
+ const b=f||await getF(s.fk);if(song!==s||!b)return;media=true;au.src=URL.createObjectURL(b);au.defaultPlaybackRate=au.playbackRate=rate;info()}
 function berkas(){const r=song.rec,b=$('sfb');b.hidden=!r||r.src!=='mp'||!!r.nf;b.textContent='Hapus file lagu'+(r?.mb?` (${(r.mb/1048576).toFixed(1).replace('.',',')} MB)`:'')}
-$('sfb').onclick=async()=>{const r=song.rec;stop();await buangF(r.fk);ram.delete(r.fk);r.nf=1;keep();attach(song);berkas();$('sfm').textContent='File lagu dihapus. Chord dan liriknya tetap tersimpan.'};
+$('sfb').onclick=async()=>{const r=song.rec;stop();await buangF(r.fk);ram.delete(r.fk);r.nf=1;sesi.delete(r.id);keep();attach(song);berkas();$('sfm').textContent='File lagu dihapus. Chord dan liriknya tetap tersimpan.'};
 const muat=(rec,same)=>load(olah(rec),same);
 function load(s,same){
  const p=pos,run=playing;if(!same){stop();selesaiMic()}song=s;if(!same){pos=0;key=0;cap=s.cap0||0;mem.last=s.id;keep();attach(s)}
@@ -197,10 +227,11 @@ function info(){const r=song.rec,b=$('rd'),k=$('isi');let h='',f='';
  else if(baca&&baca.id===song.id)f='<p id="bt"></p>';
  else if(r&&!song.lines.length)h+='<p>Lirik lagu ini belum ditemukan.</p><button data-a="ly">Cari lirik</button><button data-a="ch">Tempel lirik dan chord</button>';
  else if(r&&!song.sync&&!flat.length)f=`<p>${cari===song.id?'Chord sudah disalin? Tekan Tempel chord.':'Chord lagu ini belum ada. Cari, salin teksnya, lalu tempel di sini.'}</p><a class="btn${cari===song.id?'':' uta'}" data-a="cari" href="${esc(urlChord(r))}" target="_blank" rel="noopener">Cari di Chordtela</a><button data-a="tempel"${cari===song.id?' class="uta"':''}>Tempel chord</button><label class="btn">Baca dari MP3<input type="file" class="pick" id="cmp" accept="audio/*,.mp3,.m4a"></label><button data-a="mic">Pakai mikrofon</button>`;
- else if(r&&!song.sync&&!playing&&pos<1&&!note)h+=eng()==='au'?'':'<p>Putar lagunya di mana saja, lalu tekan Mulai. Kalau meleset, ketuk baris yang sedang dinyanyikan.</p>';
+ else if(r&&!song.sync&&!playing&&pos<1&&!note)h+=eng()==='au'?'':'<p>Paling pas kalau lagunya diputar di sini. Filenya tidak disimpan. Bisa juga putar di tempat lain, lalu tekan Mulai.</p><label class="btn">Putar dari MP3<input type="file" class="pick" id="putar" accept="audio/*,.mp3,.m4a"></label>';
  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}b.hidden=!h;if(k.dataset.h!==f){k.dataset.h=f;k.innerHTML=f}k.hidden=!f;$('play').classList.toggle('is',!!f);micInfo();bacaInfo()}
 const aksi=x=>{const a=x.target.dataset.a,r=song.rec;if(a==='cari'){cari=song.id;setTimeout(info,300)}if(a==='tempel')tempelChord();if(a==='ulang'){r.sheet='';r.lines=r.lrc?r.lrc.map(([t,s])=>({t,x:s})):r.lines;delete r.key;r.cap0=0;cap=0;keep();note='';muat(r,true);info()}if(a==='ch')bukaSheet();if(a==='mic')mulaiMic();if(a==='mics')selesaiMic();if(a==='ly')gantiLirik()};
 $('rd').onclick=$('isi').onclick=aksi;
+$('rd').onchange=x=>{const f=x.target.files?.[0],r=song.rec;x.target.value='';if(!f)return;if(r.fn===f.name&&r.fz===f.size&&(r.tch||r.ta)&&r.lrc?.some(l=>l[2])){sesi.set(r.id,f);attach(song)}else chordDariFile(f)};
 $('isi').onchange=x=>{const f=x.target.files?.[0];x.target.value='';if(f)chordDariFile(f)};
 /* teks salinan: buang link dan tanda kutip yang ditambahkan browser saat membagikan */
 const bersih=t=>t.replace(/https?:\/\/\S+/g,'').replace(/^\s*["“]/,'').replace(/["”]\s*$/,''),adaChord=t=>parse(t).filter(p=>/\[/.test(p.src)).length>1;
@@ -260,7 +291,7 @@ function paint(){
   while(l+1<s.lines.length&&s.lines[l+1].t<=pos+.05)l++;
  }
  if(l!==cln){const jump=cln===-2;cln=l;$('lyr').querySelectorAll('.ln').forEach(d=>{const a=+d.dataset.i===Math.max(l,0);d.classList.toggle('on',a);if(a)$('lyr').scrollTo({top:l<1?0:d.offsetTop-$('lyr').clientHeight*.3,behavior:jump||calm.matches?'instant':'smooth'})})}
- if(!s.sync){const S=s.lines[Math.max(l,0)],sp=$('lyr').querySelectorAll('.ln.on .sg>span'),end=S.end??Math.min(s.lines[l+1]?.t??s.dur,S.t+12);S.segs.forEach((g,k)=>{const z=S.segs[k+1]?.t??end;const y=Math.max(g.t,S.t);sp[k]?.style.setProperty('--p',Math.max(0,Math.min(1,(pos-y)/Math.max(.1,z-y)))*100+'%')})}
+ if(!s.sync){const S=s.lines[Math.max(l,0)],sp=$('lyr').querySelectorAll('.ln.on .sg>span'),end=S.end??Math.min(s.lines[l+1]?.t??s.dur,S.t+12);S.segs.forEach((g,k)=>{const z=Math.min(S.segs[k+1]?.t??end,Math.max(end,g.t+.1));const y=Math.max(g.t,S.t);sp[k]?.style.setProperty('--p',Math.max(0,Math.min(1,(pos-y)/Math.max(.1,z-y)))*100+'%')})}
  $('secs').querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',pos>=secsArr[k].t&&pos<secsArr[k].e));
 }
 function seek(t){pos=Math.max(0,Math.min(t,song.dur));if(media)au.currentTime=pos;hush();evi=ev.findIndex(x=>x.t>=pos-.03);if(evi<0)evi=ev.length;paint()}
@@ -387,22 +418,22 @@ async function bacaLagu(f,kabari,untukLagu){ // file audio -> catatan lagu; null
  if(!a)return null;const r=baru({title:t.title,artist:t.artist,src:'mp',fk:'f'+kode(),dur:a.dur,nf:mem.sf===true?0:1});
  if(L.length){pakaiLirik(r,ringkas(L[0]));if(!r.lrc)r.lines=[]}
  // pilih versi lirik yang waktunya paling cocok dengan suara penyanyi, lalu rapikan waktunya
- const K=s?.lrc?[{lrc:s.lrc,ld:s.ld}]:[];if(!s?.fix)for(const x of L.slice(0,8))if(x.syncedLyrics)K.push({lrc:bacaLrc(x.syncedLyrics),ld:x.duration});
+ const K=s?.lrc?[{lrc:s.lrc.map(l=>l.slice(0,2)),ld:s.ld}]:[];if(!s?.fix)for(const x of L.slice(0,8))if(x.syncedLyrics)K.push({lrc:bacaLrc(x.syncedLyrics),ld:x.duration});
  let best=null;const lihat=new Set();if(J)for(const k of K){const id=k.lrc.map(l=>l[0]).join();if(!k.lrc.length||lihat.has(id))continue;lihat.add(id);const h=selaras(J,k.lrc);if(h?.lrc&&(!best||h.nilai>best.h.nilai+.02))best={k,h}}
- if(best){r.lrc=best.h.lrc;r.ld=best.k.ld;r.lines=r.lrc.map(([t,x])=>({t,x}));r.pas=1}
+ if(!best&&J&&r.lrc)r.lrc=ujung(J,r.lrc);if(best){r.lrc=ujung(J,best.h.lrc);r.ld=best.k.ld;r.lines=r.lrc.map(([t,x])=>({t,x}));r.pas=1}
  if(c?.ch.length){r.tch=c.ch;r.key=c.key}return r}
 /* lagu yang sudah ada di koleksi: chord dan waktu liriknya diperbarui, chord tempelan dipertahankan */
 async function perbarui(s,r,f){
  if(r.pas||!s.lrc&&r.lrc){s.lrc=r.lrc;s.ld=r.ld;s.off=0;s.lines=r.lines;if(r.pas)s.pas=1}
  if(s.sheet&&s.lrc){if(r.tch)s.ta=r.tch;delete s.tch;if(r.pas||!s.lines.some(l=>l.c))pasangChord(s,s.sheet)}
  else if(r.tch){s.tch=r.tch;s.key=r.key;s.sheet='';s.cap0=0;if(s.lrc)s.lines=s.lrc.map(([t,x])=>({t,x}))}
- s.dur=r.dur;s.fn=f.name;s.fz=f.size;let muat=true;if(!r.nf&&(s.src!=='mp'||s.nf)){Object.assign(s,{src:'mp',fk:r.fk,nf:0});muat=await titipF(s,f);if(!muat)s.nf=1}return muat}
+ s.dur=r.dur;s.fn=f.name;s.fz=f.size;sesi.set(s.id,f);let muat=true;if(!r.nf&&(s.src!=='mp'||s.nf)){Object.assign(s,{src:'mp',fk:r.fk,nf:0});muat=await titipF(s,f);if(!muat)s.nf=1}return muat}
 const hasilBaca=r=>r.sheet?(r.pas?'Waktu lirik sudah disesuaikan dengan suara penyanyi di file ini. ':'')+'Chord yang Anda tempel tetap dipakai, waktunya mengikuti lagu ini.':r.pas?'Waktu lirik sudah disesuaikan dengan suara penyanyi di file ini. Chord dibaca otomatis, jadi bisa keliru.':r.lrc?'Chord dibaca otomatis, jadi bisa keliru. Waktu liriknya belum bisa dicocokkan dengan file ini. Kalau meleset, atur Geser waktu lirik di Atur.':'Chord dibaca otomatis dari file, jadi bisa keliru.';
 async function dariFile(f){
  if(!/^audio\//.test(f.type)&&!AUDIO.test(f.name))return say('File itu bukan lagu. Pilih file MP3 atau M4A.');
  const j=++job;$('res').innerHTML='';say('Membuka file…');const r=await bacaLagu(f,p=>{if(j===job)say(`Membaca chord dan mencari lirik… ${p*100|0}%`)});
  if(j!==job)return;if(!r)return say('File ini tidak bisa dibuka. Coba file MP3 lain.');
- const s=punya(r);let ok;if(s){ok=await perbarui(s,r,f);simpan(s)}else{r.fn=f.name;r.fz=f.size;ok=await titipF(r,f);simpan(r)}kabar(hasilBaca(s||r));if(!ok)kabar('File ini tidak muat disimpan, jadi hanya chord dan liriknya yang tersimpan.')}
+ const s=punya(r);let ok;if(s){ok=await perbarui(s,r,f);simpan(s)}else{r.fn=f.name;r.fz=f.size;sesi.set(r.id,f);ok=await titipF(r,f);simpan(r)}kabar(hasilBaca(s||r));if(!ok)kabar('File ini tidak muat disimpan, jadi hanya chord dan liriknya yang tersimpan.')}
 /* ---------- import dari perangkat ---------- */
 const TEKS=/\.(txt|cho|chopro|chordpro|crd|pro)$/i,LRCF=/\.lrc$/i,dasar=f=>norm(f.name.replace(/\.\w+$/,'').replace(/_/g,' ').replace(/^\d+[\s.-]+/,''));
 let imp=null;
@@ -457,6 +488,11 @@ async function buka(buf){let b;const C=window.OfflineAudioContext||window.webkit
  const k=Math.max(1,Math.round(b.sampleRate/11025)),n=b.length/k|0,o=new Float32Array(n),sd=b.numberOfChannels===2?new Float32Array(n):null;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),g=c?-.5:.5;for(let i=0;i<n;i++){let s2=0;for(let j=0;j<k;j++)s2+=d[i*k+j];s2/=k;o[i]+=s2/b.numberOfChannels;if(sd)sd[i]+=g*s2}}return{data:o,sd,sr:b.sampleRate/k,dur:b.duration}}
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
  for(let m=2;m<=n;m<<=1){const h=m>>1,w=-2*Math.PI/m;for(let k=0;k<h;k++){const c=Math.cos(w*k),s2=Math.sin(w*k);for(let i=k;i<n;i+=m){const j=i+h,x=re[j]*c-im[j]*s2,y=re[j]*s2+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}}
+function irama(c,dur){ // c: detik pergantian chord. Hasil: fungsi jarak (detik) ke hitungan terdekat, atau null
+ if(c.length<12)return null;const R=[],dek=c.map(t=>c.filter(u=>Math.abs(u-t)<=16));
+ for(let P=.9;P<=4.2;P+=.004){let s=0;dek.forEach(w=>{let a=0,b=0;for(const u of w){const z=2*Math.PI*u/P;a+=Math.cos(z);b+=Math.sin(z)}s+=(a*a+b*b-w.length)/Math.max(1,w.length*(w.length-1))});R.push([P,s/c.length])}
+ const m=Math.max(...R.map(r=>r[1]));if(m<.35)return null;const P=R.filter(r=>r[1]>=m*.85).at(-1)[0],top=R.filter(r=>Math.abs(r[0]-P)<.05).reduce((a,b)=>b[1]>a[1]?b:a)[0];
+ return t=>{let a=0,b=0;for(const u of c){const w=Math.exp(-(((u-t)/12)**2)),z=2*Math.PI*u/top;a+=w*Math.cos(z);b+=w*Math.sin(z)}const f=Math.atan2(b,a)/2/Math.PI,q=t/top-f;return Math.abs(q-Math.round(q))*top}}
 async function bacaChord(x,sr,prog){
  const W=8192,H=2048,F=Math.max(1,Math.ceil((x.length-W/2)/H)),win=Float32Array.from({length:W},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/W)),pk=[];let sx=0,sy2=0;
  for(let f=0;f<F;f++){ // puncak spektrum tiap potongan
@@ -471,11 +507,14 @@ async function bacaChord(x,sr,prog){
  const T=[];for(let k=0;k<24;k++){const root=k%12,t=new Float32Array(12);[0,k<12?4:3,7].forEach((d,i)=>t[mod(root+d)]=[1,.9,.95][i]);const n=Math.hypot(...t);T.push(t.map(v=>v/n))}
  for(let k=0;k<12;k++){const t=new Float32Array(12);t[k]=.74;t[mod(k+7)]=.67;T.push(t)} // power chord: nada dasar dan kuin saja, umum di lagu rock
  const NK=36,KUIN=-.05,BAS=.3,PIN=.6;
- const run=bonus=>{let v=new Float64Array(NK+1);const bt=[];C.forEach(q2=>{let bi=0;for(let k=1;k<=NK;k++)if(v[k]>v[bi])bi=k;const best=v[bi]-PIN,n=new Float64Array(NK+1),from=new Uint8Array(NK+1);for(let k=0;k<=NK;k++){const stay=v[k]>=best;from[k]=stay?k:bi;let sc=0;if(k<NK){for(let p=0;p<12;p++)sc+=T[k][p]*q2.c[p];sc+=BAS*q2.b[k%12]+(k<24?bonus[k]:KUIN+bonus[k]);if(q2.e<=quiet)sc=0}else sc=q2.e<=quiet?1:.3;n[k]=(stay?v[k]:best)+sc}bt.push(from);v=n});let k=v.indexOf(Math.max(...v));const o=[];for(let f=C.length-1;f>=0;f--){o[f]=k;k=bt[f][k]}return o};
+ const run=(bonus,pg)=>{let v=new Float64Array(NK+1);const bt=[];C.forEach((q2,fi)=>{let bi=0;for(let k=1;k<=NK;k++)if(v[k]>v[bi])bi=k;const best=v[bi]-(pg?pg[fi]:PIN),n=new Float64Array(NK+1),from=new Uint8Array(NK+1);for(let k=0;k<=NK;k++){const stay=v[k]>=best;from[k]=stay?k:bi;let sc=0;if(k<NK){for(let p=0;p<12;p++)sc+=T[k][p]*q2.c[p];sc+=BAS*q2.b[k%12]+(k<24?bonus[k]:KUIN+bonus[k]);if(q2.e<=quiet)sc=0}else sc=q2.e<=quiet?1:.3;n[k]=(stay?v[k]:best)+sc}bt.push(from);v=n});let k=v.indexOf(Math.max(...v));const o=[];for(let f=C.length-1;f>=0;f--){o[f]=k;k=bt[f][k]}return o};
  const DIA=[0,2,4,5,7,9],MIN=[0,1,1,0,0,1],inKey=t=>{const s2=new Set();DIA.forEach((d,i)=>s2.add(mod(t+d)+12*MIN[i]));return s2};
  const hist=o=>{const h=new Float64Array(NK+1);o.forEach(k=>h[k]++);return h},h1=hist(run(new Float64Array(NK)));
  let kt=0,ks=-1;for(let t=0;t<12;t++){let v=0;inKey(t).forEach(k=>v+=h1[k]);for(const d of[0,2,4,5,7,9])v+=h1[24+mod(t+d)];v+=.4*h1[t]+.25*h1[mod(t+9)+12]+.3*h1[24+mod(t+9)]+.2*h1[mod(t+7)];if(v>ks){ks=v;kt=t}}
- const bn=new Float64Array(NK);inKey(kt).forEach(k=>bn[k]=.06);const o=run(bn),h2=hist(o),ch=[];
+ const bn=new Float64Array(NK);inKey(kt).forEach(k=>bn[k]=.06);let o=run(bn);
+ // lagu biasanya berganti chord di hitungan yang teratur: cari jarak ketukannya, lalu baca sekali lagi dengan pegangan itu
+ const kis=irama(o.flatMap((k,f)=>f&&k!==o[f-1]&&k<NK?[f*H/sr]:[]),C.length*H/sr);if(kis)o=run(bn,C.map((_,f)=>{const g=kis(f*H/sr);return g<.13?.4:2}));
+ const h2=hist(o),ch=[];
  o.forEach((k,f)=>{if(k!==o[f-1]&&k<NK)ch.push([+(f*H/sr).toFixed(2),N[k%12]+['','m','5'][k/12|0]])});
  const minor=h2[mod(kt+9)+12]+h2[24+mod(kt+9)]>(h2[kt]+h2[24+kt])*1.3;prog(1);
  return{ch,key:minor?N[mod(kt+9)]+'m':N[kt],end:x.length/sr};
@@ -507,6 +546,10 @@ function selaras({v,h},lrc){
  B.forEach(([t],i)=>{const from=[];g=D.map((d,j)=>{let b=-1e9,bi=0;for(let k=0;k<25;k++){if(i&&t+d-B[i-1][0]-D[k]<.4)continue;const q=g[k]-.2*Math.abs(d-D[k]);if(q>b){b=q;bi=k}}from[j]=bi;return b+naik(t+c+d)-.3*Math.abs(d)});bk.push(from)});
  let j=g.indexOf(Math.max(...g));const per=[];for(let i=B.length-1;i>=0;i--){per[i]=+(c+D[j]).toFixed(2);j=bk[i][j]}
  o.off=+c.toFixed(1);let i=0,akhir=c;o.lrc=lrc.map(([t,x])=>{if(x)akhir=per[i++];return[+Math.max(0,t+akhir).toFixed(2),x]});return o}
+/* kapan tiap baris selesai dinyanyikan: suara penyanyi turun sebelum baris berikutnya */
+function ujung({v,h},lrc){const la=laju(lrc);return lrc.map(([t,x],i)=>{if(!x)return[t,x];const m=lrc.slice(i+1).find(l=>l[1])?.[0]??t+10,k=Math.min(m,t+12),est=Math.min(k-t,kataKata(x).reduce((a,w)=>a+w.n,0)*la),a=Math.max(0,Math.round(t/h)),b=Math.min(v.length,Math.round(k/h)),q=[...v.subarray(a,b)].sort((x,y)=>x-y);
+  if(b-a<8)return[t,x];const lo=q[q.length*.15|0],hi=q[q.length*.8|0],mid=(lo+hi)/2;if(hi-lo<.12)return[t,x,+(t+est).toFixed(2)];
+  let c=0,best=-1e9,e=est;for(let j=a;j<b;j++)c-=v[j]-mid;for(let j=a;j<b;j++){c+=2*(v[j]-mid);const d=(j+1)*h-t;if(d<est*.5)continue;const z=c/(hi-lo)-3*Math.abs(Math.log(d/est));if(z>best){best=z;e=d}}return[t,x,+(t+Math.min(e,k-t)).toFixed(2)]})}
 /* ---------- chord lewat mikrofon ---------- */
 /* Suara hanya ada di memori selama dibaca: tidak disimpan dan tidak dikirim ke mana pun. */
 let mic=null;
