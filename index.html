@@ -27,13 +27,8 @@ header button{background:none;color:#fff}
 header button[aria-current=page]{background:#fff;color:#9f2412}
 header :focus-visible,#neck :focus-visible{outline-color:#fff}
 
-#play{--vh:0px;--nk:0px;display:grid;grid-template:"lyr side" minmax(0,1fr) "neck neck" auto "bar bar" auto/minmax(0,1fr) auto;height:max(calc(100dvh - 56px),380px)}
+#play{--nk:0px;display:grid;grid-template:"lyr" minmax(0,1fr) "neck" auto "bar" auto/minmax(0,1fr);height:max(calc(100dvh - 56px),380px)}
 @media(min-width:900px){#play.dg{height:max(calc(100dvh - 56px),440px)}#bar{position:sticky;bottom:0;background:var(--bg)}}
-#play.nov #side,#play.nov~* [data-sw=vd],#play.nov [data-sw=vd]{display:none}
-#side{grid-area:side;width:320px;padding:14px 20px 0 0}
-#vid{border-radius:10px;position:relative;aspect-ratio:16/9;background:#2a1511;overflow:hidden}
-#vid svg{width:100%;height:100%;display:block}
-#vid p{position:absolute;inset:auto 0 0;padding:5px 12px;background:#2a1511;color:#f8ece6;font-size:13px}
 #set,#mix{position:fixed;z-index:5;inset:56px 0 80px auto;width:min(360px,100%);height:auto;max-height:none;margin:0;border:0;border-inline-start:1px solid var(--line);background:var(--bg);color:var(--ink);padding:14px 18px 20px;overflow-y:auto}
 #set[open],#mix[open]{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;align-content:start;align-items:end}
 #set .wide,#mix .wide{grid-column:1/-1}
@@ -115,12 +110,6 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .row button{background:var(--bg)}.row .main{background:var(--red)}
 #msg{margin-top:10px;min-height:24px}
-#src{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-#src a,#src label,#src button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;padding:18px;border-radius:14px;background:var(--soft);color:var(--ink);text-decoration:none;text-align:start;cursor:pointer;font:16px/1.4 "Atkinson Hyperlegible",Verdana,sans-serif}
-#src a:hover,#src label:hover,#src button:hover{background:var(--line)}
-#src label:focus-within{outline:3px solid var(--chord);outline-offset:2px}
-#src svg{width:64px;height:64px;margin-bottom:8px}
-#src b{font:700 21px/1.15 Gabarito,sans-serif}#src span{color:var(--dim);font-size:15px}
 .pick{position:absolute;opacity:0;width:1px;height:1px}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--soft);color:var(--ink);font:700 16px Gabarito,sans-serif;text-decoration:none;cursor:pointer}
 .btn:focus-within{outline:3px solid var(--chord);outline-offset:2px}
@@ -133,12 +122,9 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
 #s4 ol{list-style:none;padding:0;margin:20px 0;font-size:19px}#s4 li{display:flex;gap:12px;padding:8px 0;color:var(--dim)}#s4 li.ok,#s4 li.now{color:var(--ink)}#s4 li i{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);flex:none}#s4 li.ok i{background:var(--red);border-color:var(--red)}#s4 li.now i{border-color:var(--red)}
 #s4 progress{width:100%;max-width:520px;height:12px;accent-color:var(--red)}
 .plain{background:none;text-decoration:underline;padding:0 4px}
-#miss{margin:4px 28px;padding:12px;border-radius:10px;background:var(--soft)}#miss .btn{background:var(--bg);margin-top:8px}
-@media(max-width:899px){#src{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#src a,#src label,#src button{padding:14px}#src svg{width:52px;height:52px}#rd{padding:0 16px 2px;font-size:14px}#res svg{width:96px;height:54px}#miss{margin:4px 16px;width:auto}
+@media(max-width:899px){#rd{padding:0 16px 2px;font-size:14px}#res svg{width:96px;height:54px}
 
-#play{grid-template:"side" auto "lyr" minmax(0,1fr) "neck" auto "bar" auto/minmax(0,1fr);height:max(calc(100dvh - 56px),calc(306px + var(--vh) + var(--nk)))}
-#play.vd:not(.nov){--vh:200px}#play.dg{--nk:148px}
-#side{width:auto;padding:0}#vid{height:200px;aspect-ratio:auto;border-radius:0}
+#play{height:max(calc(100dvh - 56px),calc(306px + var(--nk)))}#play.dg{--nk:148px}
 #neck{grid-template-columns:86px minmax(0,1fr);padding:8px 14px;gap:0 10px}
 #now{font-size:50px}#cnt{font-size:14px;line-height:1.25}#fb{height:132px}#nx{display:none}
 #head{padding:6px 16px 2px;gap:6px}#head h1{font-size:19px}#head button{padding:0 11px}#head #ar,#head .sw{display:none}#lyr{padding:0 16px}
@@ -148,36 +134,31 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
 @media(max-width:480px){header strong{font-size:20px}header{padding:0 10px;gap:2px}header button{padding:0 9px;font-size:15px}#secs button{font-size:13px;padding:0 4px}}
 
 /* versi asli */
-#side{width:356px}#vid{height:200px;aspect-ratio:auto}#vid iframe{width:100%;height:100%;border:0;display:block}
 #neck[hidden]{display:none}
+@media(min-width:900px) and (max-height:680px){#neck{padding:6px 24px}#fb{height:112px}#now{font-size:52px}#mini{width:84px;height:84px}}
 #tb{grid-area:neck;background:var(--red);color:#fff;padding:12px 24px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
 #tb p{grid-column:1/-1;font-size:15px}#tb button{background:#fff;color:#9f2412}#tap{min-height:64px;width:auto;font-size:20px}
+#isi{grid-area:neck;border-top:1px solid var(--line);padding:12px 24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}#isi p{flex:1 0 100%;text-align:center;font-size:15px}#isi .btn,#isi button{display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;margin:0}#isi .uta{background:var(--red);color:#fff}
 #rd .btn,#rd button{margin:4px 6px 4px 0;font-size:15px}
 .box{display:flex;gap:8px}.box input{flex:1;min-height:52px;font-size:18px}.box button{min-height:52px}
 #songs .act{display:flex;gap:8px;flex:none}
 #res{max-width:none}#res button{min-height:64px;padding:10px 14px;justify-content:space-between}#res em{font-style:normal;color:var(--dim);white-space:nowrap}
-#add h2{font-size:21px;margin:28px 0 0}#add #src{margin-top:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#add h2{font-size:21px;margin:32px 0 2px}#from2 .btn{margin:12px 8px 0 0}#from2 .sw{margin-top:10px;text-align:start}
 #say{min-height:26px;margin-top:10px}
 #sheet textarea{height:min(52vh,460px)}
-@media(min-width:900px){.vyt #set{top:284px}}
-@media(max-width:899px){#side{width:auto}#tb{padding:10px 14px}#add #src{grid-template-columns:repeat(2,minmax(0,1fr))}#play.sy{--nk:140px}}
+@media(max-width:899px){#tb{padding:10px 14px}#play.sy,#play.is{--nk:140px}#isi{padding:10px 14px}#isi>*{flex:1 1 40%}}
 </style></head><body>
-<header><strong>Gitaran</strong><button data-v="play">Pemutar</button><button data-v="kol">Koleksi</button><button data-v="add">Tambah lagu</button></header>
+<header><strong>Gitaran</strong><button data-v="play">Lagu</button><button data-v="kol">Koleksi</button><button data-v="add">Tambah lagu</button></header>
 <main id="play">
-<div id="side"><div id="vid"><div id="gb"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Gambar gitar sebagai pengganti video YouTube">
- <rect width="400" height="225" fill="#54271c"/><rect y="168" width="400" height="57" fill="#2a1511"/><circle cx="250" cy="96" r="92" fill="#c4301c"/>
- <g transform="rotate(-62 190 120)"><rect x="181" y="-70" width="18" height="150" fill="#3b2019"/><path d="M178-104h24l3 36h-30z" fill="#22130f"/><g fill="#e3cd98"><circle cx="173" cy="-96" r="4"/><circle cx="172" cy="-84" r="4"/><circle cx="171" cy="-72" r="4"/><circle cx="207" cy="-96" r="4"/><circle cx="208" cy="-84" r="4"/><circle cx="209" cy="-72" r="4"/></g>
- <path d="M190 62c-34 0-48 18-46 40 2 18 9 22 2 36-22 44-2 78 44 78s66-34 44-78c-7-14 0-18 2-36 2-22-12-40-46-40z" fill="#eab66b" stroke="#6d3417" stroke-width="5"/><circle cx="190" cy="122" r="20" fill="#22130f" stroke="#a65a2a" stroke-width="4"/><rect x="182" y="58" width="16" height="46" fill="#3b2019"/><rect x="164" y="172" width="52" height="9" rx="3" fill="#3b2019"/>
- <g stroke="#f8ece6" stroke-width=".9"><path d="M184-70V174M186.500-70V174M189-70V174M191.500-70V174M194-70V174M196.500-70V174"/></g><g stroke="#e3cd98" stroke-width="1.500"><path d="M181-45h18M181-22h18M181-1h18M181 18h18M181 35h18M181 50h18"/></g></g></svg>
- </div><div id="ytw" hidden></div></div></div>
-<section id="lyrw"><div id="head"><div><h1 id="ti"></h1><p id="ar"></p></div><button class="sw" data-sw="vd" role="switch"><i></i>Video dan suara</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button><button id="f-" aria-label="Perkecil huruf">A−</button><button id="f+" aria-label="Perbesar huruf">A+</button><button id="atur" aria-expanded="false" aria-controls="set">Atur</button></div><div id="rd" role="status" hidden></div><div id="miss" hidden><p></p><label class="btn">Pilih file lagi<input type="file" class="pick" id="refile" accept="audio/*,.mp3,.m4a"></label></div><div id="lyr" tabindex="0" aria-label="Lirik dan chord"></div></section>
+<section id="lyrw"><div id="head"><div><h1 id="ti"></h1><p id="ar"></p></div><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button><button id="f-" aria-label="Perkecil huruf">A−</button><button id="f+" aria-label="Perbesar huruf">A+</button><button id="atur" aria-expanded="false" aria-controls="set">Atur</button></div><div id="rd" role="status" hidden></div><div id="lyr" tabindex="0" aria-label="Lirik dan chord"></div></section>
 <section id="neck" aria-label="Posisi jari"><div><div id="now"></div><div id="cnt"></div></div><svg id="fb" role="img"></svg><div id="nx"><span>Berikutnya</span><b id="nn"></b><svg id="mini" viewBox="0 0 112 112" role="img"></svg></div></section>
+<section id="isi" hidden></section>
 <section id="tb" hidden><p id="tbt"></p><button id="tap"></button><button id="undo">Batalkan satu</button></section>
-<div id="bar"><button id="rs" aria-label="Ulang dari awal"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3h3v14H2zM18 3v14L6 10z"/></svg></button><button id="pp" class="main" aria-label="Putar"></button><div id="tl"><input id="pos" type="range" min="0" step="0.1" value="0" aria-label="Posisi lagu"><div id="secs"></div></div><span id="tm"></span></div>
+<div id="bar"><button id="rs" aria-label="Ulang dari awal"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3h3v14H2zM18 3v14L6 10z"/></svg></button><button id="pp" class="main" aria-label="Mulai"></button><div id="tl"><input id="pos" type="range" min="0" step="0.1" value="0" aria-label="Posisi lagu"><div id="secs"></div></div><span id="tm"></span></div>
 </main>
 <dialog id="set" aria-label="Pengaturan">
  <h2>Tampilan</h2><button id="shut">Tutup</button>
- <button class="sw" data-sw="vd" role="switch"><i></i>Video dan suara</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button>
+ <button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button>
  <div class="wide"><label class="lab" for="fz">Ukuran huruf lirik: <span id="fsz"></span></label><input id="fz" type="range" min="16" max="72" step="2"></div>
  <div class="wide"><span class="lab">Tema</span><div class="seg3" id="tema"><button data-t="">Otomatis</button><button data-t="light">Terang</button><button data-t="dark">Gelap</button></div></div>
  <p id="wk" class="wide" role="status"></p>
@@ -190,14 +171,14 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
  <button id="easy" class="wide">Cari capo termudah</button>
  <div><span class="lab">Kecepatan</span><div class="seg3" id="rate"><button data-r=".5">50%</button><button data-r=".75">75%</button><button data-r="1">100%</button></div></div>
  <div><label class="lab" for="loop">Ulangi bagian</label><select id="loop"></select></div>
- <button id="emic" class="wide">Dengarkan dan isi chord otomatis</button><button id="ech" class="own">Isi chord</button><button id="ely" class="own">Ganti lirik</button>
- <button id="sfb" class="wide" hidden></button><p id="sfm" class="wide" role="status"></p><div class="wide own"><label class="lab" for="yl">Link YouTube untuk lagu ini</label><div class="box"><input id="yl" type="text" inputmode="url"><button id="ylb">Pasang</button></div><p id="ylm" role="status"></p></div>
+ <button id="emic" class="wide">Isi chord lewat mikrofon</button><button id="ech" class="own">Isi chord</button><button id="ely" class="own">Ganti lirik</button>
+ <button id="sfb" class="wide" hidden></button><p id="sfm" class="wide" role="status"></p><a id="yto" class="btn wide" target="_blank" rel="noopener" hidden>Buka lagunya di YouTube</a>
 </dialog>
 <main id="kol" class="pg" hidden><h1>Koleksi saya</h1><p>Lagu tersimpan di browser perangkat ini.</p><label class="lab" for="find">Cari di koleksi</label><input id="find" type="search"><ul id="songs"></ul><p id="none" hidden>Tidak ada lagu yang cocok. Coba kata lain, atau buka Tambah lagu.</p></main>
-<main id="add" class="pg" hidden><h1 id="at">Tambah lagu</h1><p id="ad">Ketik judul lalu pilih lagunya, atau tempel link YouTube. Lirik diambil otomatis.</p>
-<label class="lab" for="q">Judul lagu, penyanyi, atau link YouTube</label><div class="box"><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button id="paste">Tempel</button></div>
+<main id="add" class="pg" hidden><h1 id="at">Tambah lagu</h1><p id="ad">Ketik judul lalu pilih lagunya. Lirik berwaktu diambil otomatis.</p>
+<label class="lab" for="q">Judul lagu atau penyanyi</label><div class="box"><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button id="paste">Tempel</button></div>
 <p id="say" role="status"></p><ul id="res"></ul><div id="own" hidden><button id="tulis" class="btn">Tulis lirik sendiri</button></div>
-<div id="from2"><h2>Lagunya diputar dari mana?</h2><ul id="src"></ul><button class="sw" data-sw="sf" role="switch" style="margin:20px 0 6px"><i></i>Simpan file MP3 di perangkat ini</button><p>Kalau dimatikan, hanya chord dan liriknya yang disimpan.</p></div></main>
+<div id="from2"><h2>Punya file MP3-nya?</h2><p>Chord dan liriknya dibaca dan diisi sekaligus.</p><label class="btn">Pilih file MP3<input type="file" class="pick" id="file" accept="audio/*,.mp3,.m4a"></label><button class="sw" data-sw="sf" role="switch"><i></i>Simpan juga file lagunya, supaya bisa diputar di sini</button></div></main>
 <main id="sheet" class="pg" hidden><h1>Isi chord</h1><p id="sht"></p><div class="row"><a class="btn" id="goo" target="_blank" rel="noopener">Cari chord lagu ini</a><a class="btn" href="https://www.chordtela.com/" target="_blank" rel="noopener">Buka Chordtela</a></div>
 <label class="lab" for="ex" style="margin-top:16px">Tempel lirik dengan chord di atasnya. Intro, Reff, dan Capo dikenali.</label><textarea id="ex" spellcheck="false"></textarea><p id="shm" role="status" style="min-height:26px;margin-top:8px"></p><div class="row"><button id="shs" class="main">Pasang chord</button><button id="shf" hidden>Pakai lirik dari tempelan ini</button><button id="shx">Batal</button></div></main>
 <script src="app.js"></script></body></html>
