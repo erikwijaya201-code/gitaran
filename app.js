@@ -59,13 +59,15 @@ function parse(txt){ // chord di atas lirik, atau [G] di dalam lirik; juga forma
  const isCh=r=>{const w=r.trim().split(/\s+/).filter(x=>!SKIP.test(x));return w.length>0&&w.every(x=>CH.test(tok(x)))};
  const push=src=>{out.push({src,sec});sec=null},only=r=>r.trim().split(/\s+/).filter(x=>!SKIP.test(x)).map(c=>'['+tok(c)+']   ').join('');
  const flush=()=>{if(hold!==null){push(only(hold));hold=null}};
+ const rapat=rows.filter(isCh).every(r=>!/\S\s{2,}\S/.test(r.trim())&&!/^\s/.test(r)); // jarak antar chord hilang saat disalin
  rows.forEach(r=>{
   const T=r.trim(),c=T.match(/^capo\b\D*(\d+)/i),h=T.match(LBL);
   if(!T)return flush();
   if(c){out.capo=Math.min(9,+c[1]);return}
   if(isCh(r)){flush();hold=r;return}
   if(h&&!(h[1]&&CH.test(h[1]))&&(!h[3]||isCh(h[3]))){flush();sec=(h[1]||h[2]).trim();if(h[3])push(only(h[3]));return}
-  if(hold!==null){let s=r,add=0;for(const m of hold.matchAll(/\S+/g)){if(SKIP.test(m[0]))continue;while(s.length<m.index+add)s+=' ';const i=m.index+add,k='['+tok(m[0])+']';s=s.slice(0,i)+k+s.slice(i);add+=k.length}hold=null;push(s.trimStart())}
+  if(hold!==null){const w=hold.trim().split(/\s+/).filter(x=>!SKIP.test(x));if(rapat&&w.length>1&&hold.trim().length<T.length*.6){const a=[0,...[...T.matchAll(/\s(?=\S)/g)].map(m=>m.index+1)];hold=null;let o='',z=0;w.forEach((k,i)=>{const p=Math.max(z,a[Math.min(a.length-1,Math.round(i*a.length/w.length))]);o+=T.slice(z,p)+'['+tok(k)+']';z=p});return push(o+T.slice(z))}
+   let s=r,add=0;for(const m of hold.matchAll(/\S+/g)){if(SKIP.test(m[0]))continue;while(s.length<m.index+add)s+=' ';const i=m.index+add,k='['+tok(m[0])+']';s=s.slice(0,i)+k+s.slice(i);add+=k.length}hold=null;push(s.trimStart())}
   else push(T);
  });flush();return out;
 }
@@ -120,18 +122,31 @@ function pasangChord(rec,txt,paksa){
   const nx=L.slice(i+1).find(m=>m.x);if(nx&&nx.j>l.j&&l.j>=0)gap(l.t+span(l.t,n?.t,l.x),nx.t,l.j,nx.j);
   if(!nx&&l.j>=0){const f=l.t+span(l.t,n?.t,l.x);gap(f,Math.max(f,(rec.dur||rec.ld||f)-1),l.j,R.length)}
  });
- rec.lines=out;rec.cap0=P.capo;rec.sheet=txt;delete rec.tch;return{ok:true,hit,words};
+ rec.lines=out;rec.cap0=P.capo;rec.sheet=txt;if(rec.tch)rec.ta=rec.tch;delete rec.tch;return{ok:true,hit,words};
 }
 function snap(x,p){if(p<=0)return 0;if(p>=x.length)return x.length;let b=p,d=4;for(let i=Math.max(0,p-3);i<=Math.min(x.length,p+3);i++)if((i===0||x[i-1]===' ')&&Math.abs(i-p)<d){d=Math.abs(i-p);b=i}return b}
+/* Chord tempelan memakai waktu pergantian chord yang terbaca dari lagunya, kalau ada. Yang tidak ketemu pasangannya bergeser mengikuti tetangganya. */
+function cocokWaktu(L,ta){
+ const G=L.flatMap(l=>l.segs).filter(g=>g.c),n=G.length,m=ta.length,B=c=>{const q=c.match(CH);return q?pcOf(q[1],q[2])+(/^m(?!aj)/.test(q[3])?12:0):-1},b=ta.map(x=>B(x[1])),MAX=2.5;let top=null;
+ for(let k=0;k<12;k++){const a=G.map(g=>{const v=B(g.c);return v<0?-1:mod(v+k)+(v>11?12:0)}),D=Array.from({length:n+1},()=>new Float64Array(m+1));
+  const nilai=(i,j)=>{const d=Math.abs(G[i].t-ta[j][0]);return a[i]===b[j]&&d<=MAX?1-.2*d:-1};
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=Math.max(D[i+1][j],D[i][j+1],nilai(i,j)+D[i+1][j+1]);
+  const v=D[0][0]*(k?.9:1);if(!top||v>top.v)top={v,D,nilai}}
+ if(!top||top.v<n*.25)return;const P=[];
+ for(let i=0,j=0;i<n&&j<m;){const v=top.nilai(i,j);if(v>0&&top.D[i][j]===v+top.D[i+1][j+1])P.push([i++,G[i-1].t,ta[j++][0]]);else if(top.D[i][j]===top.D[i+1][j])i++;else j++}
+ const lama=G.map(g=>g.t);G.forEach((g,i)=>{const p=P.findLast(x=>x[0]<=i),q=P.find(x=>x[0]>=i);if(p&&p[0]===i)g.t=p[2];
+  else if(p&&q&&q[1]>p[1])g.t=p[2]+(lama[i]-p[1])/(q[1]-p[1])*(q[2]-p[2])});
+ for(let i=1;i<n;i++)G[i].t=Math.max(G[i].t,G[i-1].t)}
 /* catatan lagu -> bentuk yang diputar */
 function olah(rec){
- const S=rec.lines||[],cp=rec.cap0||0,sync=S.some(l=>l.t==null),off=rec.off||0,T=S.map(l=>l.t==null?null:l.t+off);let L=[];
+ const AWAL=.6,S=rec.lines||[],cp=rec.cap0||0,sync=S.some(l=>l.t==null),off=rec.off||0,T=S.map(l=>l.t==null?null:l.t+off);let L=[];
  S.forEach((l,i)=>{const t=T[i],n=l.g?t+l.g:t+span(t,T[i+1],l.x);let c=(l.c||[]).map(([p,k])=>[p,cp?shift(k,cp):k]);
-  if(rec.tch&&!sync){const end=T[i+1]??1e9;c=rec.tch.filter(k=>k[0]>=t-.15&&k[0]<Math.min(n,end)).map(([a,k])=>[snap(l.x,Math.round((a-t)/(n-t)*l.x.length)),k])}
+  if(rec.tch&&!sync){const end=T[i+1]??1e9;c=rec.tch.filter(k=>k[0]>=t-AWAL&&k[0]<Math.min(n,T[i+1]!=null&&S[i+1].x?end-AWAL:end)).map(([a,k])=>[snap(l.x,Math.round((a-t)/(n-t)*l.x.length)),k,a])}
   const W=Math.max(1,l.x.length),segs=[];c.sort((a,b)=>a[0]-b[0]);if(!c.length||c[0][0]>0)segs.push({c:'',x:l.x.slice(0,c[0]?.[0]),t});
-  c.forEach(([p,k],j)=>{const e=c[j+1]?.[0]??l.x.length;segs.push({c:k,x:l.x.slice(p,e)||'     ',t:l.x?t+(n-t)*Math.min(.97,p/W):t+(n-t)*j/c.length})});
+  c.forEach(([p,k,a],j)=>{const e=c[j+1]?.[0]??l.x.length;segs.push({c:k,x:l.x.slice(p,e)||'     ',t:a??(l.x?t+(n-t)*Math.min(.97,p/W):t+(n-t)*j/c.length)})});
   L.push({t,segs,sec:l.s||null,end:n})});
- if(rec.tch&&!sync){const free=rec.tch.filter(([a])=>!L.some(l=>a>=l.t-.15&&a<l.end)),G=[];free.forEach(k=>{const g=G.at(-1),t=k[0];if(g&&g.length<4&&!L.some(l=>l.t>g[0].t&&l.t<=t))g.push({c:k[1],x:'      ',t});else G.push([{c:k[1],x:'      ',t}])});G.forEach(g=>L.push({t:g[0].t,segs:g,sec:null}));L.sort((a,b)=>a.t-b.t)}
+ if(rec.tch&&!sync){const free=rec.tch.filter(([a])=>!L.some(l=>l.segs.some(g=>g.c&&g.t===a))),G=[];free.forEach(k=>{const g=G.at(-1),t=k[0];if(g&&g.length<4&&!L.some(l=>l.t>g[0].t&&l.t<=t))g.push({c:k[1],x:'      ',t});else G.push([{c:k[1],x:'      ',t}])});G.forEach(g=>L.push({t:g[0].t,segs:g,sec:null}));L.sort((a,b)=>a.t-b.t)}
+ if(rec.ta&&!rec.tch&&!sync)cocokWaktu(L,rec.ta);
  const f=L.flatMap(l=>l.segs).find(g=>g.c),lastT=T.reduce((a,b)=>Math.max(a,b||0),0);
  return{id:rec.id,rec,title:rec.title,artist:rec.artist,src:rec.src,vid:rec.vid,fk:rec.fk,cap0:cp,sync,lines:L,mel:[],key:rec.key||(f?f.c.match(/^[A-G][#b]?m?(?!aj)/)[0]:null),dur:rec.dur||Math.max(rec.ld||0,lastT+8)||600};
 }
@@ -245,7 +260,7 @@ function paint(){
   while(l+1<s.lines.length&&s.lines[l+1].t<=pos+.05)l++;
  }
  if(l!==cln){const jump=cln===-2;cln=l;$('lyr').querySelectorAll('.ln').forEach(d=>{const a=+d.dataset.i===Math.max(l,0);d.classList.toggle('on',a);if(a)$('lyr').scrollTo({top:l<1?0:d.offsetTop-$('lyr').clientHeight*.3,behavior:jump||calm.matches?'instant':'smooth'})})}
- if(!s.sync){const S=s.lines[Math.max(l,0)],sp=$('lyr').querySelectorAll('.ln.on .sg>span'),end=S.end??Math.min(s.lines[l+1]?.t??s.dur,S.t+12);S.segs.forEach((g,k)=>{const z=S.segs[k+1]?.t??end;sp[k]?.style.setProperty('--p',Math.max(0,Math.min(1,(pos-g.t)/Math.max(.1,z-g.t)))*100+'%')})}
+ if(!s.sync){const S=s.lines[Math.max(l,0)],sp=$('lyr').querySelectorAll('.ln.on .sg>span'),end=S.end??Math.min(s.lines[l+1]?.t??s.dur,S.t+12);S.segs.forEach((g,k)=>{const z=S.segs[k+1]?.t??end;const y=Math.max(g.t,S.t);sp[k]?.style.setProperty('--p',Math.max(0,Math.min(1,(pos-y)/Math.max(.1,z-y)))*100+'%')})}
  $('secs').querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',pos>=secsArr[k].t&&pos<secsArr[k].e));
 }
 function seek(t){pos=Math.max(0,Math.min(t,song.dur));if(media)au.currentTime=pos;hush();evi=ev.findIndex(x=>x.t>=pos-.03);if(evi<0)evi=ev.length;paint()}
