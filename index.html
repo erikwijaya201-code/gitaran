@@ -28,7 +28,7 @@ header button[aria-current=page]{background:#fff;color:#9f2412}
 header :focus-visible,#neck :focus-visible{outline-color:#fff}
 
 #play{--vh:0px;--nk:0px;display:grid;grid-template:"lyr side" minmax(0,1fr) "neck neck" auto "bar bar" auto/minmax(0,1fr) auto;height:max(calc(100dvh - 56px),380px)}
-@media(min-width:900px){#play.dg{height:max(calc(100dvh - 56px),520px)}#bar{position:sticky;bottom:0;background:var(--bg)}}
+@media(min-width:900px){#play.dg{height:max(calc(100dvh - 56px),440px)}#bar{position:sticky;bottom:0;background:var(--bg)}}
 #play.nov #side,#play.nov~* [data-sw=vd],#play.nov [data-sw=vd]{display:none}
 #side{grid-area:side;width:320px;padding:14px 20px 0 0}
 #vid{border-radius:10px;position:relative;aspect-ratio:16/9;background:#2a1511;overflow:hidden}
@@ -190,7 +190,7 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
  <button id="easy" class="wide">Cari capo termudah</button>
  <div><span class="lab">Kecepatan</span><div class="seg3" id="rate"><button data-r=".5">50%</button><button data-r=".75">75%</button><button data-r="1">100%</button></div></div>
  <div><label class="lab" for="loop">Ulangi bagian</label><select id="loop"></select></div>
- <button id="ech" class="own">Isi chord</button><button id="ely" class="own">Ganti lirik</button>
+ <button id="emic" class="wide">Dengarkan dan isi chord otomatis</button><button id="ech" class="own">Isi chord</button><button id="ely" class="own">Ganti lirik</button>
  <div class="wide own"><label class="lab" for="yl">Link YouTube untuk lagu ini</label><div class="box"><input id="yl" type="text" inputmode="url"><button id="ylb">Pasang</button></div><p id="ylm" role="status"></p></div>
 </dialog>
 <main id="kol" class="pg" hidden><h1>Koleksi saya</h1><p>Lagu tersimpan di browser perangkat ini.</p><label class="lab" for="find">Cari di koleksi</label><input id="find" type="search"><ul id="songs"></ul><p id="none" hidden>Tidak ada lagu yang cocok. Coba kata lain, atau buka Tambah lagu.</p></main>
