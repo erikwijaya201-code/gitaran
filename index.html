@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#c4301c">
+<title>Gitaran</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Gabarito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1210);--ink:light-dark(#22130f,#f8ece6);--dim:light-dark(#6d5750,#bda59c);--soft:light-dark(#f6ebe7,#2e1d19);--line:light-dark(#dcc8c1,#523a33);--red:light-dark(#c4301c,#a92715);--chord:light-dark(#b52a17,#ff9a84);--wood:#3b2019;--brass:#e3cd98}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-tema=light]{color-scheme:light}:root[data-tema=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.disp{font-family:Gabarito,"Trebuchet MS",sans-serif}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font-size:16px;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;background:var(--soft);padding:0 14px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--chord);outline-offset:2px}
+.main{background:var(--red);color:#fff}
+header{height:56px;display:flex;align-items:center;gap:6px;padding:0 16px;background:var(--red);color:#fff}
+header strong{font:800 24px Gabarito,sans-serif;margin-inline-end:auto}
+header button{background:none;color:#fff}
+header button[aria-current=page]{background:#fff;color:#9f2412}
+header :focus-visible,#neck :focus-visible{outline-color:#fff}
+
+#play{--vh:0px;--nk:0px;display:grid;grid-template:"lyr side" minmax(0,1fr) "neck neck" auto "bar bar" auto/minmax(0,1fr) auto;height:max(calc(100dvh - 56px),520px)}
+#play.nov #side,#play.nov~* [data-sw=vd],#play.nov [data-sw=vd]{display:none}
+#side{grid-area:side;width:320px;padding:14px 20px 0 0}
+#vid{border-radius:10px;position:relative;aspect-ratio:16/9;background:#2a1511;overflow:hidden}
+#vid svg{width:100%;height:100%;display:block}
+#vid p{position:absolute;inset:auto 0 0;padding:5px 12px;background:#2a1511;color:#f8ece6;font-size:13px}
+#set,#mix{position:fixed;z-index:5;inset:56px 0 80px auto;width:min(360px,100%);height:auto;max-height:none;margin:0;border:0;border-inline-start:1px solid var(--line);background:var(--bg);color:var(--ink);padding:14px 18px 20px;overflow-y:auto}
+#set[open],#mix[open]{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;align-content:start;align-items:end}
+#set .wide,#mix .wide{grid-column:1/-1}
+#set h2,#mix h2{font-size:21px;align-self:center}#shut,#mshut{justify-self:end}
+#set hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+#mp{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mp [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tr{margin-bottom:6px;display:grid;grid-template-columns:62px minmax(0,1fr) 84px;gap:12px;align-items:center;font:700 18px Gabarito,sans-serif}.tr input{width:100%;height:44px;margin:0;accent-color:var(--red)}.tr button{padding:0;font-size:15px}.tr.off label{color:var(--dim);text-decoration:line-through}
+#mn2{font-size:15px;line-height:1.45}
+#fz{width:100%;height:44px;margin:0;accent-color:var(--red)}
+#wk{font-size:14px;line-height:1.4;color:var(--dim)}
+.lab{display:block;font-size:14px;color:var(--dim);margin-bottom:3px}
+.step{display:flex;align-items:center;background:var(--soft);border-radius:8px}
+.step b{flex:1;text-align:center;font:700 17px Gabarito,sans-serif}
+.step button{width:40px;flex:none;padding:0;font-size:22px}
+.seg3{display:flex;background:var(--soft);border-radius:8px}
+.seg3 button{flex:1;padding:0;font-size:15px}
+.seg3 [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select{width:100%;height:44px;border:0;border-radius:8px;background:var(--soft);padding:0 10px}
+#hint{font-size:14px;line-height:1.4}
+
+#lyrw{grid-area:lyr;display:flex;flex-direction:column}
+#lyrw>*{width:100%;max-width:1080px;margin-inline:auto}
+#head{display:flex;align-items:center;gap:8px;padding:12px 28px 6px}
+#head div{flex:1}
+#head h1{font-size:25px;line-height:1.1}
+#head p{color:var(--dim);font-size:14px}
+#lyr{flex:1;overflow-y:auto;padding:0 28px;min-height:0;position:relative;font-size:var(--fs,44px)}
+#lyr::after{content:"";display:block;height:35vh}#lyr h2:first-child{margin-top:4px}
+#lyr h2{font-size:17px;color:var(--dim);font-weight:500;margin:18px 0 2px}
+.ln{padding:4px 12px 6px;margin-inline:-12px;border-radius:10px;cursor:pointer;color:var(--dim);line-height:1.2;font-weight:700}
+.ln.on{color:var(--ink)}
+.ln.on .sg>span{--p:0%;background:linear-gradient(90deg,var(--chord) var(--p),var(--ink) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(forced-colors:active){.ln.on .sg>span{color:CanvasText;background:none}}
+.sw{display:flex;align-items:center;gap:9px;font-size:15px}.sw i{width:36px;height:22px;border-radius:11px;background:var(--dim);padding:3px;flex:none}.sw i::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:#fff}.sw[aria-checked=true] i{background:var(--red)}.sw[aria-checked=true] i::before{margin-inline-start:14px}
+.sg{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:bottom;white-space:pre-wrap;max-width:100%}
+.sg button{min-height:30px;min-width:32px;padding:0 5px;margin-inline:-5px 4px;background:none;color:var(--chord);font-size:.72em;line-height:1;border-radius:6px;text-align:start}
+.sg i{height:30px}
+.sg button.on{background:var(--red);color:#fff}
+
+#neck{grid-area:neck;background:var(--red);color:#fff;display:grid;grid-template-columns:190px minmax(0,1fr) 170px;align-items:center;gap:0 18px;padding:12px 24px}
+#now{font:800 80px/.95 Gabarito,sans-serif;white-space:nowrap}
+#cnt{font-size:16px}
+#fb{width:100%;height:150px;display:block}
+#nx{display:flex;flex-direction:column;align-items:center;font-size:15px}
+#nx b{font:700 26px/1.1 Gabarito,sans-serif}
+#mini{width:112px;height:112px}
+
+#bar{grid-area:bar;display:flex;align-items:center;gap:12px;padding:10px 24px;border-top:1px solid var(--line);background:var(--bg)}
+#pp{width:56px;height:56px;border-radius:50%;padding:0;flex:none}
+#pp svg,#rs svg{display:block;margin:auto}
+#rs{flex:none;width:44px;padding:0}
+#tl{flex:1}
+#pos{width:100%;height:24px;margin:0;accent-color:var(--red);display:block}
+#secs{display:flex;gap:3px}
+#secs button{min-height:30px;padding:0 6px;font-size:14px;font-weight:500;border-radius:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#secs .on{background:var(--ink);color:var(--bg)}
+#tm{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+
+.pg{max-width:1120px;margin:auto;padding:28px 20px 60px}
+.pg h1{font-size:36px;line-height:1.05}
+.pg>p{color:var(--dim);max-width:65ch;margin:6px 0 20px}
+#find{width:100%;max-width:420px}
+input[type=text],input[type=search],textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 12px;font-family:inherit}
+#songs{list-style:none;margin:16px 0;padding:0}
+#songs li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 0;flex-wrap:wrap}
+#songs div{flex:1 1 200px}
+#songs h2{font-size:21px;line-height:1.2}
+#songs p{color:var(--dim);font-size:15px}
+#ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px}
+#ed h2{font-size:21px;margin-bottom:8px}
+#ed .f{margin-bottom:12px}
+textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!important;resize:vertical}
+#sync{background:var(--soft);border-radius:12px;padding:18px}
+#sync ol{list-style:none;margin:14px 0;padding:0;height:270px;overflow-y:auto;background:var(--bg);border-radius:8px;position:relative}
+#sync li{display:flex;gap:12px;padding:7px 12px;color:var(--dim)}
+#sync li.nxt{background:var(--red);color:#fff}
+#sync li b{width:46px;flex:none;font-variant-numeric:tabular-nums}
+#tap{width:100%;min-height:72px;font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row button{background:var(--bg)}.row .main{background:var(--red)}
+#msg{margin-top:10px;min-height:24px}
+#src{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#src a,#src label,#src button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;padding:18px;border-radius:14px;background:var(--soft);color:var(--ink);text-decoration:none;text-align:start;cursor:pointer;font:16px/1.4 "Atkinson Hyperlegible",Verdana,sans-serif}
+#src a:hover,#src label:hover,#src button:hover{background:var(--line)}
+#src label:focus-within{outline:3px solid var(--chord);outline-offset:2px}
+#src svg{width:64px;height:64px;margin-bottom:8px}
+#src b{font:700 21px/1.15 Gabarito,sans-serif}#src span{color:var(--dim);font-size:15px}
+.pick{position:absolute;opacity:0;width:1px;height:1px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--soft);color:var(--ink);font:700 16px Gabarito,sans-serif;text-decoration:none;cursor:pointer}
+.btn:focus-within{outline:3px solid var(--chord);outline-offset:2px}
+#s2{max-width:620px}#s2 svg{width:72px;height:72px;display:block;margin-bottom:12px}
+#s2 ol{padding-inline-start:22px;margin:16px 0 18px}#s2 li{margin:6px 0}#s2 .row button,#b5{background:var(--soft)!important}#s2 .row .main{background:var(--red)!important}
+#from{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:10px;padding:10px 12px;margin-bottom:14px}#from svg{width:36px;height:36px;flex:none}#from p{flex:1;overflow-wrap:anywhere;font-size:15px}#from button{background:var(--bg)}
+#rd{padding:0 28px 4px;color:var(--dim);font-size:15px}
+#res{list-style:none;margin:16px 0;padding:0}#res button{display:flex;gap:14px;align-items:center;width:100%;min-height:86px;padding:8px;margin-bottom:8px;text-align:start;background:var(--soft);font:16px/1.35 "Atkinson Hyperlegible",Verdana,sans-serif}
+#res svg{width:124px;height:70px;border-radius:6px;flex:none}#res b{display:block;font:700 18px/1.2 Gabarito,sans-serif}#res button>span{color:var(--dim)}#res b{color:var(--ink)}
+#s4 ol{list-style:none;padding:0;margin:20px 0;font-size:19px}#s4 li{display:flex;gap:12px;padding:8px 0;color:var(--dim)}#s4 li.ok,#s4 li.now{color:var(--ink)}#s4 li i{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);flex:none}#s4 li.ok i{background:var(--red);border-color:var(--red)}#s4 li.now i{border-color:var(--red)}
+#s4 progress{width:100%;max-width:520px;height:12px;accent-color:var(--red)}
+.plain{background:none;text-decoration:underline;padding:0 4px}
+#miss{margin:4px 28px;padding:12px;border-radius:10px;background:var(--soft)}#miss .btn{background:var(--bg);margin-top:8px}
+@media(max-width:899px){#src{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#src a,#src label,#src button{padding:14px}#src svg{width:52px;height:52px}#rd{padding:0 16px 2px;font-size:14px}#res svg{width:96px;height:54px}#miss{margin:4px 16px;width:auto}
+
+#play{grid-template:"side" auto "lyr" minmax(0,1fr) "neck" auto "bar" auto/minmax(0,1fr);height:max(calc(100dvh - 56px),calc(306px + var(--vh) + var(--nk)))}
+#play.vd:not(.nov){--vh:200px}#play.dg{--nk:148px}
+#side{width:auto;padding:0}#vid{height:200px;aspect-ratio:auto;border-radius:0}
+#neck{grid-template-columns:86px minmax(0,1fr);padding:8px 14px;gap:0 10px}
+#now{font-size:50px}#cnt{font-size:14px;line-height:1.25}#fb{height:132px}#nx{display:none}
+#head{padding:6px 16px 2px;gap:6px}#head h1{font-size:19px}#head button{padding:0 11px}#head #ar,#head .sw{display:none}#lyr{padding:0 16px}
+#bar{padding:8px 14px;gap:8px;position:sticky;bottom:0}#tm{display:none}
+#set,#mix{inset:auto 0 0;width:100%;max-height:64dvh;border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px #0006}
+#ed{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){header strong{font-size:20px}header{padding:0 10px;gap:2px}header button{padding:0 9px;font-size:15px}#secs button{font-size:13px;padding:0 4px}}
+
+/* versi asli */
+#side{width:356px}#vid{height:200px;aspect-ratio:auto}#vid iframe{width:100%;height:100%;border:0;display:block}
+#neck[hidden]{display:none}
+#tb{grid-area:neck;background:var(--red);color:#fff;padding:12px 24px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+#tb p{grid-column:1/-1;font-size:15px}#tb button{background:#fff;color:#9f2412}#tap{min-height:64px;width:auto;font-size:20px}
+#rd .btn,#rd button{margin:4px 6px 4px 0;font-size:15px}
+.box{display:flex;gap:8px}.box input{flex:1;min-height:52px;font-size:18px}.box button{min-height:52px}
+#songs .act{display:flex;gap:8px;flex:none}
+#res{max-width:none}#res button{min-height:64px;padding:10px 14px;justify-content:space-between}#res em{font-style:normal;color:var(--dim);white-space:nowrap}
+#add h2{font-size:21px;margin:28px 0 0}#add #src{margin-top:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#say{min-height:26px;margin-top:10px}
+#sheet textarea{height:min(52vh,460px)}
+@media(min-width:900px){.vyt #set{top:284px}}
+@media(max-width:899px){#side{width:auto}#tb{padding:10px 14px}#add #src{grid-template-columns:repeat(2,minmax(0,1fr))}#play.sy{--nk:140px}}
+</style></head><body>
+<header><strong>Gitaran</strong><button data-v="play">Pemutar</button><button data-v="kol">Koleksi</button><button data-v="add">Tambah lagu</button></header>
+<main id="play">
+<div id="side"><div id="vid"><div id="gb"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Gambar gitar sebagai pengganti video YouTube">
+ <rect width="400" height="225" fill="#54271c"/><rect y="168" width="400" height="57" fill="#2a1511"/><circle cx="250" cy="96" r="92" fill="#c4301c"/>
+ <g transform="rotate(-62 190 120)"><rect x="181" y="-70" width="18" height="150" fill="#3b2019"/><path d="M178-104h24l3 36h-30z" fill="#22130f"/><g fill="#e3cd98"><circle cx="173" cy="-96" r="4"/><circle cx="172" cy="-84" r="4"/><circle cx="171" cy="-72" r="4"/><circle cx="207" cy="-96" r="4"/><circle cx="208" cy="-84" r="4"/><circle cx="209" cy="-72" r="4"/></g>
+ <path d="M190 62c-34 0-48 18-46 40 2 18 9 22 2 36-22 44-2 78 44 78s66-34 44-78c-7-14 0-18 2-36 2-22-12-40-46-40z" fill="#eab66b" stroke="#6d3417" stroke-width="5"/><circle cx="190" cy="122" r="20" fill="#22130f" stroke="#a65a2a" stroke-width="4"/><rect x="182" y="58" width="16" height="46" fill="#3b2019"/><rect x="164" y="172" width="52" height="9" rx="3" fill="#3b2019"/>
+ <g stroke="#f8ece6" stroke-width=".9"><path d="M184-70V174M186.500-70V174M189-70V174M191.500-70V174M194-70V174M196.500-70V174"/></g><g stroke="#e3cd98" stroke-width="1.500"><path d="M181-45h18M181-22h18M181-1h18M181 18h18M181 35h18M181 50h18"/></g></g></svg>
+ </div><div id="ytw" hidden></div></div></div>
+<section id="lyrw"><div id="head"><div><h1 id="ti"></h1><p id="ar"></p></div><button class="sw" data-sw="vd" role="switch"><i></i>Video</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button><button id="f-" aria-label="Perkecil huruf">A−</button><button id="f+" aria-label="Perbesar huruf">A+</button><button id="atur" aria-expanded="false" aria-controls="set">Atur</button></div><div id="rd" role="status" hidden></div><div id="miss" hidden><p></p><label class="btn">Pilih file lagi<input type="file" class="pick" id="refile" accept="audio/*,.mp3,.m4a"></label></div><div id="lyr" tabindex="0" aria-label="Lirik dan chord"></div></section>
+<section id="neck" aria-label="Posisi jari"><div><div id="now"></div><div id="cnt"></div></div><svg id="fb" role="img"></svg><div id="nx"><span>Berikutnya</span><b id="nn"></b><svg id="mini" viewBox="0 0 112 112" role="img"></svg></div></section>
+<section id="tb" hidden><p id="tbt"></p><button id="tap"></button><button id="undo">Batalkan satu</button></section>
+<div id="bar"><button id="rs" aria-label="Ulang dari awal"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3h3v14H2zM18 3v14L6 10z"/></svg></button><button id="pp" class="main" aria-label="Putar"></button><div id="tl"><input id="pos" type="range" min="0" step="0.1" value="0" aria-label="Posisi lagu"><div id="secs"></div></div><span id="tm"></span></div>
+</main>
+<dialog id="set" aria-label="Pengaturan">
+ <h2>Tampilan</h2><button id="shut">Tutup</button>
+ <button class="sw" data-sw="vd" role="switch"><i></i>Video</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button>
+ <div class="wide"><label class="lab" for="fz">Ukuran huruf lirik: <span id="fsz"></span></label><input id="fz" type="range" min="16" max="72" step="2"></div>
+ <div class="wide"><span class="lab">Tema</span><div class="seg3" id="tema"><button data-t="">Otomatis</button><button data-t="light">Terang</button><button data-t="dark">Gelap</button></div></div>
+ <p id="wk" class="wide" role="status"></p>
+ <hr class="wide"><h2 class="wide">Lagu ini</h2>
+ <div class="wide own"><span class="lab">Geser waktu lirik</span><div class="step"><button id="o-" aria-label="Lirik lebih cepat">−</button><b id="ofs"></b><button id="o+" aria-label="Lirik lebih lambat">+</button></div></div>
+ <button id="here" class="wide own">Baris pertama dinyanyikan sekarang</button>
+ <div><span class="lab">Nada lagu</span><div class="step"><button id="k-" aria-label="Turunkan nada">−</button><b id="key"></b><button id="k+" aria-label="Naikkan nada">+</button></div></div>
+ <div><span class="lab">Capo</span><div class="step"><button id="c-" aria-label="Turunkan capo">−</button><b id="capo"></b><button id="c+" aria-label="Naikkan capo">+</button></div></div>
+ <p id="hint" class="wide" role="status"></p>
+ <button id="easy" class="wide">Cari capo termudah</button>
+ <div><span class="lab">Kecepatan</span><div class="seg3" id="rate"><button data-r=".5">50%</button><button data-r=".75">75%</button><button data-r="1">100%</button></div></div>
+ <div><label class="lab" for="loop">Ulangi bagian</label><select id="loop"></select></div>
+ <button id="ech" class="own">Isi chord</button><button id="ely" class="own">Ganti lirik</button>
+ <div class="wide own"><label class="lab" for="yl">Link YouTube untuk lagu ini</label><div class="box"><input id="yl" type="text" inputmode="url"><button id="ylb">Pasang</button></div><p id="ylm" role="status"></p></div>
+</dialog>
+<main id="kol" class="pg" hidden><h1>Koleksi saya</h1><p>Lagu tersimpan di browser perangkat ini.</p><label class="lab" for="find">Cari di koleksi</label><input id="find" type="search"><ul id="songs"></ul><p id="none" hidden>Tidak ada lagu yang cocok. Coba kata lain, atau buka Tambah lagu.</p></main>
+<main id="add" class="pg" hidden><h1 id="at">Tambah lagu</h1><p id="ad">Ketik judul lalu pilih lagunya, atau tempel link YouTube. Lirik diambil otomatis.</p>
+<label class="lab" for="q">Judul lagu, penyanyi, atau link YouTube</label><div class="box"><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button id="paste">Tempel</button></div>
+<p id="say" role="status"></p><ul id="res"></ul><div id="own" hidden><button id="tulis" class="btn">Tulis lirik sendiri</button></div>
+<div id="from2"><h2>Lagunya diputar dari mana?</h2><ul id="src"></ul></div></main>
+<main id="sheet" class="pg" hidden><h1>Isi chord</h1><p id="sht"></p><div class="row"><a class="btn" id="goo" target="_blank" rel="noopener">Cari chord lagu ini</a><a class="btn" href="https://www.chordtela.com/" target="_blank" rel="noopener">Buka Chordtela</a></div>
+<label class="lab" for="ex" style="margin-top:16px">Tempel lirik dengan chord di atasnya. Intro, Reff, dan Capo dikenali.</label><textarea id="ex" spellcheck="false"></textarea><p id="shm" role="status" style="min-height:26px;margin-top:8px"></p><div class="row"><button id="shs" class="main">Pasang chord</button><button id="shf" hidden>Pakai lirik dari tempelan ini</button><button id="shx">Batal</button></div></main>
+<script src="app.js"></script></body></html>
