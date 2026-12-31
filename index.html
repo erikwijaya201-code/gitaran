@@ -143,7 +143,7 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
 .box{display:flex;gap:8px}.box input{flex:1;min-height:52px;font-size:18px}.box button{min-height:52px}
 #songs .act{display:flex;gap:8px;flex:none}
 #res{max-width:none}#res button{min-height:64px;padding:10px 14px;justify-content:space-between}#res em{font-style:normal;color:var(--dim);white-space:nowrap}
-#add h2{font-size:21px;margin:32px 0 2px}#from2 .btn{margin:12px 8px 0 0}#from2 .sw{margin-top:10px;text-align:start}
+#add h2{font-size:21px;margin:32px 0 2px}#from2 .btn{margin:12px 8px 0 0}#insb{margin-top:12px}#from2 .sw{margin-top:10px;text-align:start}
 #say{min-height:26px;margin-top:10px}
 #sheet textarea{height:min(52vh,460px)}
 @media(max-width:899px){#tb{padding:10px 14px}#play.sy,#play.is{--nk:140px}#isi{padding:10px 14px}#isi>*{flex:1 1 40%}}
@@ -178,7 +178,7 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
 <main id="add" class="pg" hidden><h1 id="at">Tambah lagu</h1><p id="ad">Ketik judul lalu pilih lagunya. Lirik berwaktu diambil otomatis.</p>
 <label class="lab" for="q">Judul lagu atau penyanyi</label><div class="box"><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button id="paste">Tempel</button></div>
 <p id="say" role="status"></p><ul id="res"></ul><div id="own" hidden><button id="tulis" class="btn">Tulis lirik sendiri</button></div>
-<div id="from2"><h2>Punya file MP3-nya?</h2><p>Chord dan liriknya dibaca dan diisi sekaligus.</p><label class="btn">Pilih file MP3<input type="file" class="pick" id="file" accept="audio/*,.mp3,.m4a"></label><button class="sw" data-sw="sf" role="switch"><i></i>Simpan juga file lagunya, supaya bisa diputar di sini</button></div></main>
+<div id="from2"><h2>Punya file MP3-nya?</h2><p>Chord dan liriknya dibaca dan diisi sekaligus.</p><label class="btn">Pilih file MP3<input type="file" class="pick" id="file" accept="audio/*,.mp3,.m4a"></label><button class="sw" data-sw="sf" role="switch"><i></i>Simpan juga file lagunya, supaya bisa diputar di sini</button></div><div id="ins" hidden><h2>Pasang Gitaran di HP ini</h2><p id="insp" role="status"></p><button id="insb" class="main">Pasang Gitaran</button></div></main>
 <main id="sheet" class="pg" hidden><h1>Isi chord</h1><p id="sht"></p><div class="row"><a class="btn" id="goo" target="_blank" rel="noopener">Cari chord lagu ini</a><a class="btn" href="https://www.chordtela.com/" target="_blank" rel="noopener">Buka Chordtela</a></div>
 <label class="lab" for="ex" style="margin-top:16px">Tempel lirik dengan chord di atasnya. Intro, Reff, dan Capo dikenali.</label><textarea id="ex" spellcheck="false"></textarea><p id="shm" role="status" style="min-height:26px;margin-top:8px"></p><div class="row"><button id="shs" class="main">Pasang chord</button><button id="shf" hidden>Pakai lirik dari tempelan ini</button><button id="shx">Batal</button></div></main>
 <script src="app.js"></script></body></html>

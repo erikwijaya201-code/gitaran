@@ -318,7 +318,7 @@ $('songs').onclick=x=>{const d=x.target.dataset;if(d.o)bukaLagu(d.o);else if(d.d
 /* ---------- tambah lagu ---------- */
 let asal='mn',hasil=[],job=0,untuk=null;
 const say=m=>{$('say').textContent=m};
-function awalTambah(){job++;titipan='';untuk=null;asal='mn';hasil=[];$('q').value='';$('res').innerHTML='';$('own').hidden=true;$('from2').hidden=false;$('at').textContent='Tambah lagu';$('ad').textContent='Ketik judul lalu pilih lagunya. Lirik berwaktu diambil otomatis.';say('')}
+function awalTambah(){job++;titipan='';kirimLink=false;untuk=null;asal='mn';hasil=[];$('q').value='';$('res').innerHTML='';$('own').hidden=true;$('from2').hidden=false;$('at').textContent='Tambah lagu';$('ad').textContent='Ketik judul lalu pilih lagunya. Lirik berwaktu diambil otomatis.';say('')}
 let wait;$('q').oninput=()=>{clearTimeout(wait);const v=$('q').value.trim();if(ytId(v)&&!isAudio(v))return masuk(v);wait=setTimeout(()=>masuk(v),600)};
 $('q').onkeydown=x=>{if(x.key==='Enter'){clearTimeout(wait);masuk($('q').value.trim())}};
 $('paste').onclick=async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(!t)return say('Belum ada yang disalin.');$('q').value=t;clearTimeout(wait);masuk(t)}catch{say('Browser ini tidak mengizinkan tombol Tempel. Tekan lama di kotak, lalu pilih Tempel.');$('q').focus()}};
@@ -329,12 +329,12 @@ async function masuk(v){
  if(isUrl(v)){$('res').innerHTML='';return say('Link ini belum bisa dibaca. Ketik saja judul lagunya.')}
  say('Mencari lirik…');
  try{const r=await cariLirik({q:v});if(j!==job)return;hasil=r.sort((a,b)=>!!b.syncedLyrics-!!a.syncedLyrics).slice(0,15);
-  $('res').innerHTML=hasil.map((x,i)=>`<li><button data-i="${i}"><span><b>${esc(x.trackName)}</b>${esc(x.artistName)}</span><em>${x.duration?fmt(x.duration):''}${x.syncedLyrics?'':', tanpa waktu'}</em></button></li>`).join('');$('own').hidden=false;say(hasil.length?'Pilih lagunya.':'Lirik tidak ditemukan. Coba tambah nama penyanyi, atau tulis sendiri.')}
+  $('res').innerHTML=hasil.map((x,i)=>`<li><button data-i="${i}"><span><b>${esc(x.trackName)}</b>${esc(x.artistName)}</span><em>${x.duration?fmt(x.duration):''}${x.syncedLyrics?'':', tanpa waktu'}</em></button></li>`).join('');$('own').hidden=false;say(hasil.length?(kirimLink?'Yang dibagikan baru link halamannya. Pilih lagunya, lalu salin teks chordnya dari situs itu.':'Pilih lagunya.'):'Lirik tidak ditemukan. Coba tambah nama penyanyi, atau tulis sendiri.')}
  catch{if(j===job){$('res').innerHTML='';$('own').hidden=false;say('Pencarian lirik gagal. Periksa koneksi internet, lalu coba lagi.')}}
 }
 const baru=o=>({id:'g'+Date.now().toString(36),made:Date.now(),off:0,lines:[],...o});
 function simpan(r){if(!byId(r.id))mem.songs.push(r);if(!keep())kabar('Penyimpanan browser penuh. Hapus beberapa lagu.');note='';view='play';muat(r);go('play')}
-let titipan='';
+let titipan='',kirimLink=false;
 $('res').onclick=x=>{const b=x.target.closest('button');if(!b)return;const h=ringkas(hasil[b.dataset.i]);
  if(untuk){const r=byId(untuk);if(!r)return;r.fix=1;r.off=0;delete r.cands;pakaiLirik(r,h);keep();view='play';muat(r);go('play');return}
  const r=baru({title:h.n,artist:h.a,src:asal,cands:null});pakaiLirik(r,h);simpan(r);if(titipan){const t=titipan;titipan='';const g=pasangTeks(r,t);if(!g.ok){bukaSheet();$('ex').value=t;$('shm').textContent=g.msg;$('shf').hidden=!g.beda}}};
@@ -450,6 +450,14 @@ const ro=new ResizeObserver(()=>{if(view==='play'&&song){size();cur=-2;paint()}}
 tema();size();rates();icon();
 {const r=byId(mem.last);r?muat(r):load(mem.last==='grace'?GRACE:AULD);go('play');
  const p=new URLSearchParams(location.search),t=[p.get('url'),p.get('text'),p.get('title')].filter(Boolean).join(' ');
- if(t){history.replaceState(null,'',location.pathname);if(!terimaChord(p.get('text')||'')){go('add');const y=ytId(t);if(y)dariYoutube(y,p.get('title'));else{const s=t.replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim();$('q').value=s;s?masuk(s):say('Link ini belum bisa dibaca. Ketik saja judul lagunya.')}}}
+ if(t){history.replaceState(null,'',location.pathname);if(!terimaChord(p.get('text')||'')){go('add');const y=ytId(t);if(y)dariYoutube(y,p.get('title'));else{const s=t.replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim();const j=s.replace(/\b(chord|kunci|gitar|dasar|lirik|lyrics?|chordtela(\.com)?)\b/gi,' ').replace(/[|()\[\]:–—-]+/g,' ').replace(/\s+/g,' ').trim();$('q').value=j;j?(masuk(j),kirimLink=/chord|kunci/i.test(s)):say('Link ini belum bisa dibaca. Ketik saja judul lagunya.')}}}
  else if(!mem.songs.length&&!mem.hi){mem.hi=1;keep();go('add')}}
+/* memasang sebagai aplikasi: syarat supaya Gitaran muncul di menu Bagikan Android */
+let ajak=null;const app=matchMedia('(display-mode: standalone)'),HP=/Android/i.test(navigator.userAgent);
+function pasangInfo(sudah){$('ins').hidden=app.matches||!(ajak||HP);$('insb').hidden=!ajak;
+ $('insp').textContent=sudah?'Gitaran sedang dipasang. Setelah ikonnya muncul di HP, Gitaran ada di menu Bagikan.':ajak?'Setelah dipasang, teks chord bisa dibagikan langsung dari browser ke Gitaran.':'Buka halaman ini di Chrome, tekan menu titik tiga, pilih Tambahkan ke layar utama, lalu pilih Instal. Kalau hanya dibuat pintasan, Gitaran tidak muncul di menu Bagikan.'}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ajak=e;pasangInfo()});
+addEventListener('appinstalled',()=>{ajak=null;pasangInfo(true)});
+$('insb').onclick=async()=>{const a=ajak;if(!a)return;ajak=null;a.prompt();const c=await a.userChoice.catch(()=>null);pasangInfo(c?.outcome==='accepted')};
+pasangInfo();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
