@@ -146,18 +146,18 @@ let song,flat=[],ev=[],pos=0,playing=false,last=0,evi=0,rate=1,key=0,cap=0,cur=-
 const disp=c=>shift(c,key-cap),nameK=k=>flat[k]?disp(flat[k].c):'';
 const vidOn=()=>mem.vd!==false,eng=()=>song.src==='yt'&&vidOn()?'yt':song.src==='mp'?'au':'jam';
 /* YouTube */
-let yp=null,ypReady=false,ytVid=null,ytT=0,ytAt=0,api;
+let lanjut=null,yp=null,ypReady=false,ytVid=null,ytT=0,ytAt=0,api;
 const ytApi=()=>api||(api=new Promise((ok,no)=>{if(window.YT?.Player)return ok();window.onYouTubeIframeAPIReady=ok;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{api=null;s.remove();no(Error('api'))};document.head.append(s);setTimeout(()=>no(Error('lama')),15000)}));
 const YERR={2:'Link videonya tidak benar.',100:'Video ini sudah dihapus atau dibuat pribadi.',101:'Pemilik video ini tidak mengizinkan videonya diputar di aplikasi lain. Pilih video lain untuk lagu ini.'};YERR[150]=YERR[101];
 async function ytShow(id){
  if(ytVid===id&&yp)return;ytVid=id;ytT=0;
  try{await ytApi()}catch{ytVid=null;if(song.vid===id)kabar('YouTube tidak bisa dibuka. Periksa koneksi internet, lalu buka lagunya lagi.');return}
  if(ytVid!==id)return;
- if(yp&&ypReady){yp.cueVideoById(id);return}
+ if(yp&&ypReady){if(lanjut!=null){yp.loadVideoById(id,lanjut);lanjut=null}else yp.cueVideoById(id,pos);return}
  if(yp)return;
  $('ytw').innerHTML='<div id="yt"></div>';
  yp=new YT.Player('yt',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1,rel:0,origin:location.origin},events:{
-  onReady(){ypReady=true;yp.setPlaybackRate(rate);if(ytVid!==id)yp.cueVideoById(ytVid)},
+  onReady(){ypReady=true;yp.setPlaybackRate(rate);if(ytVid!==id)yp.cueVideoById(ytVid);if(lanjut!=null){const t=lanjut;lanjut=null;if(eng()==='yt'){seek(t);yp.playVideo()}}},
   onError(e){if(song.src!=='yt')return;playing=false;icon();awake();kabar(YERR[e.data]||'Video ini tidak bisa diputar di sini. Pilih video lain untuk lagu ini.',true)},
   onStateChange(e){if(eng()!=='yt')return;if(e.data===1){playing=true;last=performance.now();durasi(yp.getDuration())}else if(e.data===2||e.data===0)playing=false;icon();awake();paint()}}});
 }
@@ -177,7 +177,7 @@ async function attach(s){media=false;au.pause();if(au.src){URL.revokeObjectURL(a
 $('refile').onchange=async x=>{const f=x.target.files[0];x.target.value='';if(f){await putF(song.fk,f);attach(song)}};
 const muat=(rec,same)=>load(olah(rec),same);
 function load(s,same){
- const p=pos,run=playing;if(!same)stop();song=s;if(!same){pos=0;key=0;cap=s.cap0||0;mem.last=s.id;keep();attach(s)}
+ const p=pos,run=playing;if(!same)stop();song=s;if(!same){lanjut=null;pos=0;key=0;cap=s.cap0||0;mem.last=s.id;keep();attach(s)}
  flat=s.sync?[]:s.lines.flatMap((l,i)=>l.segs.filter(g=>g.c).map(g=>({c:g.c,t:g.t,i})));
  ev=s.mel.map(([t,n])=>({t,n}));if(s.bpm)flat.forEach((f,i)=>{const end=flat[i+1]?.t??f.t+2;for(let t=f.t,k=0;t<end-.05;t+=60/s.bpm,k++)ev.push({t,c:f.c,v:k?.12:.24})});ev.sort((a,b)=>a.t-b.t);
  secsArr=[];if(!s.sync)s.lines.forEach(l=>{if(l.sec)secsArr.push({n:l.sec,t:l.t})});if(secsArr.length)secsArr[0].t=Math.min(secsArr[0].t,s.lines[0].t);secsArr.forEach((x,i)=>x.e=secsArr[i+1]?.t??s.dur);
@@ -195,10 +195,11 @@ function info(){const r=song.rec,b=$('rd');let h='';
  if(note&&note.id===song.id)h+=`<p>${esc(note.m)}</p>${note.ganti?`<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(song.title+' '+(song.artist||''))}" target="_blank" rel="noopener">Cari video lain</a><button data-a="yl">Tempel link video</button>`:''}`;
  if(r&&!song.lines.length)h+='<p>Lirik lagu ini belum ditemukan.</p><button data-a="ly">Cari lirik</button><button data-a="ch">Tempel lirik dan chord</button>';
  else if(r&&!song.sync&&!flat.length)h+='<button data-a="ch" class="btn">Isi chord lagu ini</button>';
- if(r&&eng()==='jam'&&song.lines.length&&!playing&&pos<1){const l=LUAR[r.src];h+=`<p>${r.src==='yt'?'Video disembunyikan, jadi YouTube tidak bersuara.':'Putar lagunya'+(l?' di '+l[0]:' di aplikasi musik mana pun')+', lalu tekan tombol putar di sini bersamaan.'}</p>${l?`<a class="btn" href="${l[1]}${encodeURIComponent(song.title+' '+(song.artist||''))}" target="_blank" rel="noopener">Buka ${l[0]}</a>`:''}`}
+ if(r?.src==='yt'&&!vidOn())h+='<p>Tidak ada suara karena video dimatikan. YouTube hanya bersuara saat videonya tampil.</p><button data-a="vd" class="btn">Nyalakan video dan suara</button>';
+ else if(r&&eng()==='jam'&&song.lines.length&&!playing&&pos<1){const l=LUAR[r.src];h+=`<p>${'Putar lagunya'+(l?' di '+l[0]:' di aplikasi musik mana pun')+', lalu tekan tombol putar di sini bersamaan.'}</p>${l?`<a class="btn" href="${l[1]}${encodeURIComponent(song.title+' '+(song.artist||''))}" target="_blank" rel="noopener">Buka ${l[0]}</a>`:''}`}
  if(r?.tch&&flat.length&&!playing&&pos<1)h+='<p>Chord ini dibaca otomatis dari file, jadi bisa keliru.</p>';
  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}b.hidden=!h}
-$('rd').onclick=x=>{const a=x.target.dataset.a;if(a==='ch')bukaSheet();if(a==='ly')gantiLirik();if(a==='yl'){panel(true);$('yl').value='';$('yl').focus()}};
+$('rd').onclick=x=>{const a=x.target.dataset.a;if(a==='ch')bukaSheet();if(a==='ly')gantiLirik();if(a==='vd')document.querySelector('[data-sw=vd]').click();if(a==='yl'){panel(true);$('yl').value='';$('yl').focus()}};
 function chords(){
  let k=0;const M=song.sync?song.rec.lines.findIndex(l=>l.t==null):-1;
  $('lyr').innerHTML=song.lines.map((l,i)=>(l.sec?`<h2>${esc(l.sec)}</h2>`:'')+`<div class="ln" data-i="${i}">`+l.segs.map(g=>`<span class="sg">${g.c?song.sync?`<b class="disp" style="color:var(--chord);font-size:.72em">${esc(disp(g.c))}</b>`:`<button data-k="${k}">${esc(nameK(k++))}</button>`:flat.length||song.sync&&l.segs.some(z=>z.c)?'<i></i>':''}<span>${esc(g.x)||' '}</span></span>`).join('')+'</div>').join('');
@@ -304,7 +305,7 @@ function show(){const yt=song.src==='yt',v=vidOn(),g=mem.dg!==false;
  $('play').classList.toggle('nov',!yt);$('play').classList.toggle('vd',yt&&v);$('play').classList.toggle('dg',g&&!song.sync&&flat.length>0);$('play').classList.toggle('sy',!!song.sync);document.body.classList.toggle('vyt',yt&&v);
  document.querySelectorAll('#set [data-sw=vd]').forEach(b=>b.hidden=!yt);
  $('side').hidden=!(yt&&v);$('neck').hidden=!g||song.sync||!flat.length;$('gb').hidden=yt;$('ytw').hidden=!yt;if(yt&&v&&song.vid&&view==='play')ytShow(song.vid);cur=cln=-2}
-document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;if(k==='vd'&&playing)stop();const p=pos;mem[k]=mem[k]===false;keep();show();if(k==='vd')seek(p);info();paint()});
+document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;const main=playing;if(k==='vd'&&playing)stop();const p=pos;mem[k]=mem[k]===false;keep();const siap=ypReady&&ytVid===song.vid;if(k==='vd')lanjut=main&&vidOn()&&!siap?p:null;show();if(k==='vd'&&(siap||!vidOn())){seek(p);if(main&&vidOn())yp.playVideo()}info();paint()});
 const tema=()=>{const t=mem.tema||'';t?document.documentElement.dataset.tema=t:delete document.documentElement.dataset.tema;$('tema').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))};
 $('tema').onclick=x=>{const b=x.target.closest('button');if(b){mem.tema=b.dataset.t;keep();tema()}};
 const panel=o=>{if(o===$('set').open)return;o?$('set').show():$('set').close();$('atur').setAttribute('aria-expanded',o)};

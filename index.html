@@ -27,7 +27,8 @@ header button{background:none;color:#fff}
 header button[aria-current=page]{background:#fff;color:#9f2412}
 header :focus-visible,#neck :focus-visible{outline-color:#fff}
 
-#play{--vh:0px;--nk:0px;display:grid;grid-template:"lyr side" minmax(0,1fr) "neck neck" auto "bar bar" auto/minmax(0,1fr) auto;height:max(calc(100dvh - 56px),520px)}
+#play{--vh:0px;--nk:0px;display:grid;grid-template:"lyr side" minmax(0,1fr) "neck neck" auto "bar bar" auto/minmax(0,1fr) auto;height:max(calc(100dvh - 56px),380px)}
+@media(min-width:900px){#play.dg{height:max(calc(100dvh - 56px),520px)}#bar{position:sticky;bottom:0;background:var(--bg)}}
 #play.nov #side,#play.nov~* [data-sw=vd],#play.nov [data-sw=vd]{display:none}
 #side{grid-area:side;width:320px;padding:14px 20px 0 0}
 #vid{border-radius:10px;position:relative;aspect-ratio:16/9;background:#2a1511;overflow:hidden}
@@ -169,14 +170,14 @@ textarea{height:330px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace!impor
  <path d="M190 62c-34 0-48 18-46 40 2 18 9 22 2 36-22 44-2 78 44 78s66-34 44-78c-7-14 0-18 2-36 2-22-12-40-46-40z" fill="#eab66b" stroke="#6d3417" stroke-width="5"/><circle cx="190" cy="122" r="20" fill="#22130f" stroke="#a65a2a" stroke-width="4"/><rect x="182" y="58" width="16" height="46" fill="#3b2019"/><rect x="164" y="172" width="52" height="9" rx="3" fill="#3b2019"/>
  <g stroke="#f8ece6" stroke-width=".9"><path d="M184-70V174M186.500-70V174M189-70V174M191.500-70V174M194-70V174M196.500-70V174"/></g><g stroke="#e3cd98" stroke-width="1.500"><path d="M181-45h18M181-22h18M181-1h18M181 18h18M181 35h18M181 50h18"/></g></g></svg>
  </div><div id="ytw" hidden></div></div></div>
-<section id="lyrw"><div id="head"><div><h1 id="ti"></h1><p id="ar"></p></div><button class="sw" data-sw="vd" role="switch"><i></i>Video</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button><button id="f-" aria-label="Perkecil huruf">A−</button><button id="f+" aria-label="Perbesar huruf">A+</button><button id="atur" aria-expanded="false" aria-controls="set">Atur</button></div><div id="rd" role="status" hidden></div><div id="miss" hidden><p></p><label class="btn">Pilih file lagi<input type="file" class="pick" id="refile" accept="audio/*,.mp3,.m4a"></label></div><div id="lyr" tabindex="0" aria-label="Lirik dan chord"></div></section>
+<section id="lyrw"><div id="head"><div><h1 id="ti"></h1><p id="ar"></p></div><button class="sw" data-sw="vd" role="switch"><i></i>Video dan suara</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button><button id="f-" aria-label="Perkecil huruf">A−</button><button id="f+" aria-label="Perbesar huruf">A+</button><button id="atur" aria-expanded="false" aria-controls="set">Atur</button></div><div id="rd" role="status" hidden></div><div id="miss" hidden><p></p><label class="btn">Pilih file lagi<input type="file" class="pick" id="refile" accept="audio/*,.mp3,.m4a"></label></div><div id="lyr" tabindex="0" aria-label="Lirik dan chord"></div></section>
 <section id="neck" aria-label="Posisi jari"><div><div id="now"></div><div id="cnt"></div></div><svg id="fb" role="img"></svg><div id="nx"><span>Berikutnya</span><b id="nn"></b><svg id="mini" viewBox="0 0 112 112" role="img"></svg></div></section>
 <section id="tb" hidden><p id="tbt"></p><button id="tap"></button><button id="undo">Batalkan satu</button></section>
 <div id="bar"><button id="rs" aria-label="Ulang dari awal"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3h3v14H2zM18 3v14L6 10z"/></svg></button><button id="pp" class="main" aria-label="Putar"></button><div id="tl"><input id="pos" type="range" min="0" step="0.1" value="0" aria-label="Posisi lagu"><div id="secs"></div></div><span id="tm"></span></div>
 </main>
 <dialog id="set" aria-label="Pengaturan">
  <h2>Tampilan</h2><button id="shut">Tutup</button>
- <button class="sw" data-sw="vd" role="switch"><i></i>Video</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button>
+ <button class="sw" data-sw="vd" role="switch"><i></i>Video dan suara</button><button class="sw" data-sw="dg" role="switch"><i></i>Gambar chord</button>
  <div class="wide"><label class="lab" for="fz">Ukuran huruf lirik: <span id="fsz"></span></label><input id="fz" type="range" min="16" max="72" step="2"></div>
  <div class="wide"><span class="lab">Tema</span><div class="seg3" id="tema"><button data-t="">Otomatis</button><button data-t="light">Terang</button><button data-t="dark">Gelap</button></div></div>
  <p id="wk" class="wide" role="status"></p>
