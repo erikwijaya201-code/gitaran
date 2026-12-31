@@ -332,7 +332,8 @@ async function masuk(v){
   $('res').innerHTML=hasil.map((x,i)=>`<li><button data-i="${i}"><span><b>${esc(x.trackName)}</b>${esc(x.artistName)}</span><em>${x.duration?fmt(x.duration):''}${x.syncedLyrics?'':', tanpa waktu'}</em></button></li>`).join('');$('own').hidden=false;say(hasil.length?(kirimLink?'Yang dibagikan baru link halamannya. Pilih lagunya, lalu salin teks chordnya dari situs itu.':'Pilih lagunya.'):'Lirik tidak ditemukan. Coba tambah nama penyanyi, atau tulis sendiri.')}
  catch{if(j===job){$('res').innerHTML='';$('own').hidden=false;say('Pencarian lirik gagal. Periksa koneksi internet, lalu coba lagi.')}}
 }
-const baru=o=>({id:'g'+Date.now().toString(36),made:Date.now(),off:0,lines:[],...o});
+let urutan=0;const kode=()=>Date.now().toString(36)+(urutan++).toString(36);
+const baru=o=>({id:'g'+kode(),made:Date.now(),off:0,lines:[],...o});
 function simpan(r){if(!byId(r.id))mem.songs.push(r);if(!keep())kabar('Penyimpanan browser penuh. Hapus beberapa lagu.');note='';view='play';muat(r);go('play')}
 let titipan='',kirimLink=false;
 $('res').onclick=x=>{const b=x.target.closest('button');if(!b)return;const h=ringkas(hasil[b.dataset.i]);
@@ -361,13 +362,62 @@ function tagId3(buf){ // judul dan penyanyi dari label di dalam file MP3
   i+=h+n}
  return o}
 $('file').onchange=x=>{const f=x.target.files[0];x.target.value='';if(f)dariFile(f)};
+const namaLagu=f=>cleanTitle(f.name.replace(/\.\w+$/,'').replace(/_/g,' ').replace(/^\d+[\s.-]+/,'').trim());
+async function bacaLagu(f,kabari){ // file audio -> catatan lagu; null kalau tidak bisa dibuka
+ const t=namaLagu(f);let a=null,c=null,L=[];
+ try{const isi=await f.arrayBuffer(),g=tagId3(isi);if(g.title){t.title=cleanTitle(g.title).title;if(/ [-–] /.test(g.title)&&!g.artist)Object.assign(t,cleanTitle(g.title))}if(g.artist)t.artist=g.artist;
+  a=await buka(isi);kabari(0);[c,L]=await Promise.all([bacaChord(a.data,a.sr,kabari),lirikUntuk({...t,dur:a.dur}).catch(()=>[])])}catch{}
+ if(!a)return null;const r=baru({title:t.title,artist:t.artist,src:'mp',fk:'f'+kode(),dur:a.dur,nf:mem.sf===true?0:1});
+ if(L.length){pakaiLirik(r,ringkas(L[0]));if(!r.lrc)r.lines=[]}if(c?.ch.length){r.tch=c.ch;r.key=c.key}return r}
 async function dariFile(f){
- if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(f.name))return say('File itu bukan lagu. Pilih file MP3 atau M4A.');
- const j=++job,n=f.name.replace(/\.\w+$/,'').replace(/_/g,' ').replace(/^\d+[\s.-]+/,'').trim(),t=cleanTitle(n);const fk='f'+Date.now();$('res').innerHTML='';say('Membuka file…');
- let a=null,c=null,L=[];try{const isi=await f.arrayBuffer(),g=tagId3(isi);if(g.title){t.title=cleanTitle(g.title).title;if(/ [-–] /.test(g.title)&&!g.artist)Object.assign(t,cleanTitle(g.title));}if(g.artist)t.artist=g.artist;a=await buka(isi);say('Membaca chord dan mencari lirik…');[c,L]=await Promise.all([bacaChord(a.data,a.sr,p=>{if(j===job)say(`Membaca chord dan mencari lirik… ${p*100|0}%`)}),lirikUntuk({...t,dur:a.dur}).catch(()=>[])])}catch{}
- if(j!==job)return;if(!a)return say('File ini tidak bisa dibuka. Coba file MP3 lain.');
- const r=baru({title:t.title,artist:t.artist,src:'mp',fk,dur:a.dur,nf:mem.sf===true?0:1}),ok=await titipF(r,f);if(L.length){pakaiLirik(r,ringkas(L[0]));if(!r.lrc)r.lines=[]}
- if(c?.ch.length){r.tch=c.ch;r.key=c.key}simpan(r);if(!ok)kabar('File ini tidak muat disimpan, jadi hanya bisa diputar sampai halaman ditutup.')}
+ if(!/^audio\//.test(f.type)&&!AUDIO.test(f.name))return say('File itu bukan lagu. Pilih file MP3 atau M4A.');
+ const j=++job;$('res').innerHTML='';say('Membuka file…');const r=await bacaLagu(f,p=>{if(j===job)say(`Membaca chord dan mencari lirik… ${p*100|0}%`)});
+ if(j!==job)return;if(!r)return say('File ini tidak bisa dibuka. Coba file MP3 lain.');
+ const ok=await titipF(r,f);simpan(r);if(!ok)kabar('File ini tidak muat disimpan, jadi hanya chord dan liriknya yang tersimpan.')}
+/* ---------- import dari perangkat ---------- */
+const TEKS=/\.(txt|cho|chopro|chordpro|crd|pro)$/i,LRCF=/\.lrc$/i,dasar=f=>norm(f.name.replace(/\.\w+$/,'').replace(/_/g,' ').replace(/^\d+[\s.-]+/,''));
+let imp=null;
+async function isiTeks(f){const b=await f.arrayBuffer(),t=new TextDecoder().decode(b);return t.includes('\uFFFD')?new TextDecoder('windows-1252').decode(b):t}
+function chordPro(t){const o={};const x=t.replace(/^\s*\{\s*([\w-]+)\s*:?\s*([^}]*)\}\s*$/gm,(m,k,v)=>{k=k.toLowerCase();v=v.trim();if(k==='title'||k==='t')o.title=v;else if(k==='artist'||k==='subtitle'||k==='st')o.artist=o.artist||v;else if(k==='capo')return'Capo '+v;else if(/^(soc|start_of_chorus)$/.test(k))return'Reff :';else if(/^(sov|start_of_verse)$/.test(k))return'Bait :';else if(/^(c|comment)$/.test(k)&&LBL.test(v))return v+' :';return''});return{...o,x}}
+const punya=t=>mem.songs.find(s=>norm(s.title)===norm(t.title)&&(!t.artist||!s.artist||norm(s.artist)===norm(t.artist)));
+const terisi=r=>!!(r.tch||r.sheet);
+function akhir(r){return!r.lines.length?'Chord terisi, lirik tidak ditemukan':r.lines.some(l=>l.t==null)?'Waktu lirik perlu ditandai':terisi(r)?'Siap dimainkan':'Lirik terisi, chord belum ada'}
+async function imporTeks(f,ada,dulu){ // teks chord, atau .lrc
+ const isi=await isiTeks(f);
+ if(LRCF.test(f.name)){const L=bacaLrc(isi);if(!L.some(l=>l[1]))return{m:'Tidak ada lirik berwaktu di file ini'};const g=n=>(isi.match(new RegExp('^\\s*\\['+n+':([^\\]]*)\\]','mi'))||[])[1]?.trim(),t=namaLagu(f);if(g('ti'))t.title=g('ti');if(g('ar'))t.artist=g('ar');
+  const r=ada||punya(t)||baru({title:t.title,artist:t.artist,src:'mn'}),lama=r.sheet;if(dulu.get(r.id)?.l)return{r,m:'Sudah ada di koleksi'};r.lrc=L;r.fix=1;r.off=0;delete r.cands;r.lines=L.map(([a,x])=>({t:a,x}));if(lama){r.sheet='';pasangChord(r,lama)}return{r}}
+ const p=chordPro(isi);if(!adaChord(p.x))return{m:'Tidak ada chord di file ini'};
+ const t=namaLagu(f);if(p.title)t.title=p.title;if(p.artist)t.artist=p.artist;
+ const r=ada||punya(t)||baru({title:t.title,artist:t.artist,src:'mn'});if(dulu.get(r.id)?.c||!ada&&terisi(r))return{r,m:'Sudah ada di koleksi'};
+ if(r.lrc&&pasangChord(r,p.x).ok){delete r.key;return{r}}
+ let L=[];if(!ada||!r.lrc)L=(await lirikUntuk(t).catch(()=>[])).filter(x=>x.syncedLyrics).slice(0,5);
+ for(const x of L){const c={...r};delete c.tch;pakaiLirik(c,ringkas(x));if(pasangChord(c,p.x).ok){delete r.tch;delete r.key;Object.assign(r,c);return{r}}}
+ if(ada)return{r,m:'Teks chord tidak cocok dengan lirik lagu ini'};
+ pasangChord(r,p.x,true);delete r.key;return{r}}
+async function impor(files){
+ if(imp)return;const tipe=f=>AUDIO.test(f.name)||/^audio\//.test(f.type)?0:LRCF.test(f.name)?1:TEKS.test(f.name)?2:9,F=[...files].filter(f=>f.name[0]!=='.'),P=F.filter(f=>tipe(f)<9).sort((a,b)=>tipe(a)-tipe(b)||a.name.localeCompare(b.name)),lewat=F.length-P.length;
+ if(!P.length){$('ims').textContent='Tidak ada file MP3, teks chord, atau lirik di pilihan itu.';$('iml').innerHTML='';return}
+ const I=imp={stop:false,R:P.map(f=>({n:f.name,m:'Menunggu'}))},kena=new Map(),dulu=new Map(mem.songs.map(s=>[s.id,{c:terisi(s),l:!!s.lrc}]));let penuh=false,n=0;gambarImp();
+ for(const[i,f]of P.entries()){const o=I.R[i];if(I.stop){o.m='Dilewati';continue}o.m='Membaca…';gambarImp(i);
+  try{const d=dasar(f);if(tipe(f)===0){const s=mem.songs.find(s=>s.fn===f.name&&s.fz===f.size)||punya(namaLagu(f));
+    if(s&&terisi(s)){o.m='Sudah ada di koleksi';o.id=s.id;kena.set(d,s)}
+    else{const r=await bacaLagu(f,p=>{o.m=`Membaca chord dan lirik… ${p*100|0}%`;gambarImp(i)});if(!r)o.m='File tidak bisa dibuka';
+     else if(s&&byId(s.id)){s.tch=r.tch;s.key=r.key;s.cap0=0;s.dur=r.dur;s.fn=f.name;s.fz=f.size;if(!s.lines.length&&r.lines.length){s.lrc=r.lrc;s.ld=r.ld;s.lines=r.lines}kena.set(d,s);o.id=s.id;o.m=akhir(s)} // lagu tanpa chord di koleksi dilengkapi, bukan digandakan
+     else{r.fn=f.name;r.fz=f.size;const muat=await titipF(r,f);if(!muat)r.nf=1;mem.songs.push(r);kena.set(d,r);o.id=r.id;o.m=akhir(r)+(muat?'':', file lagunya tidak muat disimpan')}}}
+   else{const h=await imporTeks(f,kena.get(d),dulu);if(h.r){if(!byId(h.r.id))mem.songs.push(h.r);kena.set(d,h.r);o.id=h.r.id}o.m=h.m||akhir(h.r)}
+  }catch{o.m='File tidak bisa dibaca'}
+  if(!keep()){penuh=true;I.stop=true}else n++;gambarImp(i);await nap(0)}
+ const S=new Set(I.R.filter(o=>o.id).map(o=>o.id)).size;imp=null;I.beres=true;gambarImp(-1,I);
+ $('ims').textContent=penuh?'Penyimpanan browser penuh. Hapus beberapa lagu, lalu import sisanya.':(I.stop?'Import dihentikan. ':'Import selesai. ')+`${S} lagu ada di koleksi.`+(lewat?` ${lewat} file lain dilewati karena bukan lagu atau teks chord.`:'');
+ if(song&&byId(song.id)&&!playing){const r=byId(song.id);if(I.R.some(o=>o.id===r.id))muat(r)}}
+function gambarImp(i=-1,I=imp){if(!I)return;const beres=I.R.filter(o=>!/^(Menunggu|Membaca)/.test(o.m)).length;$('imh').hidden=!!I.beres;$('imf').disabled=$('imd').disabled=!I.beres;for(const l of document.querySelectorAll('#imp label.btn'))l.classList.toggle('mati',!I.beres);
+ if(!I.beres)$('ims').textContent=`Mengimport ${Math.min(beres+1,I.R.length)} dari ${I.R.length} file. Biarkan Gitaran tetap terbuka.`;
+ const baris=o=>`<div><h2>${esc(o.n)}</h2><p>${esc(o.m)}</p></div>${o.id?`<button class="main" data-o="${o.id}">Buka</button>`:''}`,li=$('iml').children;
+ if(i>=0&&li.length===I.R.length)li[i].innerHTML=baris(I.R[i]);else $('iml').innerHTML=I.R.map(o=>`<li>${baris(o)}</li>`).join('')}
+$('imf').onchange=$('imd').onchange=x=>{const f=[...x.target.files];x.target.value='';if(f.length)impor(f)};
+$('imh').onclick=()=>{if(imp){imp.stop=true;$('imh').hidden=true}};
+$('iml').onclick=x=>{const d=x.target.dataset;if(d.o&&byId(d.o))bukaLagu(d.o)};
+$('imdl').hidden=!('webkitdirectory'in $('imd'));
 /* link langsung ke file lagu, untuk situs yang memang menyediakan unduhan */
 const AUDIO=/\.(mp3|m4a|aac|ogg|wav|flac)$/i,isAudio=s=>{try{return isUrl(s)&&AUDIO.test(new URL(s.trim()).pathname)}catch{return false}};
 async function dariLink(v){const j=++job,u=new URL(v.trim());$('res').innerHTML='';say('Mengunduh lagu…');let b;
@@ -438,7 +488,7 @@ function bukaSheet(){const r=song.rec;if(!r)return;go('sheet');$('sht').textCont
 const pasang=p=>{const r=song.rec,h=pasangChord(r,$('ex').value,p);if(!h.ok){$('shm').textContent=h.msg;$('shf').hidden=!h.beda;return}delete r.key;keep();view='play';muat(r);go('play')};
 $('shs').onclick=()=>pasang(false);$('shf').onclick=()=>pasang(true);$('shx').onclick=()=>go('play');
 /* ---------- navigasi ---------- */
-function go(v){stop();if(v!=='play'){selesaiMic();note=''}panel(false);view=v;for(const i of['play','kol','add','sheet'])$(i).hidden=i!==v;document.querySelectorAll('header [data-v]').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+function go(v){stop();if(v!=='play'){selesaiMic();note=''}panel(false);view=v;for(const i of['play','kol','add','imp','sheet'])$(i).hidden=i!==v;document.querySelectorAll('header [data-v]').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(v==='kol'){del=null;list()}if(v==='add')awalTambah();if(v==='play'){show();info();paint()}scrollTo(0,0)}
 document.querySelector('header').onclick=x=>{const v=x.target.dataset.v;if(v)go(v)};
 addEventListener('keydown',x=>{if(x.key==='Escape'&&$('set').open)$('shut').click();if(x.code!=='Space'||view!=='play'||/INPUT|TEXTAREA|SELECT|BUTTON/.test(x.target.tagName)&&x.target.type!=='range')return;x.preventDefault();$(song.sync?'tap':'pp').click()});
